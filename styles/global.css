@@ -1,0 +1,113 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&display=swap');
+
+:root {
+  /* Background */
+  --bg-deep: #07080C;
+  --bg-surface: #0D0F14;
+  --bg-elevated: #14171F;
+  --bg-hover: #1A1E28;
+
+  /* Text */
+  --text-primary: #E8E6E3;
+  --text-secondary: #8B8D93;
+  --text-muted: #4E5058;
+
+  /* Layer signature colors */
+  --layer-1-source: #F5A623;      /* warm amber */
+  --layer-2-compile: #4ADE80;     /* matrix green */
+  --layer-3-asm: #22D3EE;         /* cyan */
+  --layer-4-machine: #F472B6;     /* hot pink */
+  --layer-5-cpu: #60A5FA;         /* electric blue */
+  --layer-6-memory: #A78BFA;      /* purple */
+  --layer-7-gates: #FB923C;       /* orange */
+  --layer-8-transistor: #E2E8F0;  /* silver/white */
+
+  /* Layer glows (lower opacity versions) */
+  --glow-1: rgba(245, 166, 35, 0.15);
+  --glow-2: rgba(74, 222, 128, 0.15);
+  --glow-3: rgba(34, 211, 238, 0.15);
+  --glow-4: rgba(244, 114, 182, 0.15);
+  --glow-5: rgba(96, 165, 250, 0.15);
+  --glow-6: rgba(167, 139, 250, 0.15);
+  --glow-7: rgba(251, 146, 60, 0.15);
+  --glow-8: rgba(226, 232, 240, 0.15);
+
+  /* Typography */
+  --font-display: 'Syne', sans-serif;
+  --font-body: 'Instrument Sans', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  /* Spacing */
+  --timeline-height: 72px;
+
+  /* Transitions */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+*, *::before, *::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  height: 100%;
+  width: 100%;
+}
+
+/* Noise texture overlay */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* Shared module styles — each module iframe can import this */
+.module-container {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  position: relative;
+}
+
+.module-label {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  opacity: 0.5;
+  margin-bottom: 0.5rem;
+}
+
+.module-title {
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin-bottom: 2rem;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--text-muted);
+  border-radius: 2px;
+}

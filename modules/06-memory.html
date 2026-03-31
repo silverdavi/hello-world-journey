@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="../styles/global.css">
+  <style>
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100vh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      background: var(--bg-deep);
+      padding-bottom: 80px;
+    }
+    .scene {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2rem;
+      max-width: 960px;
+      width: 100%;
+      padding: 2rem;
+    }
+    .intro { text-align: center; }
+    .intro .label {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--layer-6-memory);
+      margin-bottom: 0.5rem;
+    }
+    .intro h1 {
+      font-family: var(--font-display);
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-bottom: 0.5rem;
+    }
+    .intro p {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    /* Memory map + detail side by side */
+    .mem-layout {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      gap: 1.5rem;
+      width: 100%;
+    }
+
+    /* Vertical memory map */
+    .mem-map {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .mem-region {
+      background: var(--bg-surface);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 4px;
+      padding: 0.6rem 0.75rem;
+      cursor: pointer;
+      transition: all 0.3s;
+      position: relative;
+    }
+    .mem-region:hover {
+      background: var(--bg-hover);
+    }
+    .mem-region.active {
+      border-color: rgba(167, 139, 250, 0.4);
+      background: rgba(167, 139, 250, 0.05);
+    }
+    .mem-region-addr {
+      font-family: var(--font-mono);
+      font-size: 0.55rem;
+      color: var(--text-muted);
+      margin-bottom: 0.15rem;
+    }
+    .mem-region-name {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 500;
+    }
+    .mem-region-size {
+      font-family: var(--font-mono);
+      font-size: 0.55rem;
+      color: var(--text-muted);
+      margin-top: 0.1rem;
+    }
+    .mem-region[data-region="kernel"] .mem-region-name { color: #EF4444; }
+    .mem-region[data-region="stack"] .mem-region-name { color: #F59E0B; }
+    .mem-region[data-region="heap"] .mem-region-name { color: #10B981; }
+    .mem-region[data-region="bss"] .mem-region-name { color: #6366F1; }
+    .mem-region[data-region="data"] .mem-region-name { color: var(--layer-6-memory); }
+    .mem-region[data-region="rodata"] .mem-region-name { color: #EC4899; }
+    .mem-region[data-region="text"] .mem-region-name { color: var(--layer-5-cpu); }
+
+    .mem-gap {
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      color: var(--text-muted);
+      padding: 0.5rem 0;
+      border-left: 1px dashed rgba(255,255,255,0.08);
+      margin-left: 1.5rem;
+    }
+
+    /* Detail panel */
+    .mem-detail {
+      background: var(--bg-surface);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .md-header {
+      padding: 0.65rem 0.85rem;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+    .md-body {
+      padding: 1rem;
+    }
+
+    /* Hex view within detail */
+    .mem-hex-row {
+      display: flex;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      line-height: 2;
+      gap: 0.5rem;
+    }
+    .mh-addr {
+      color: var(--text-muted);
+      min-width: 90px;
+    }
+    .mh-bytes {
+      color: var(--layer-6-memory);
+      min-width: 200px;
+      letter-spacing: 0.06em;
+    }
+    .mh-ascii {
+      color: var(--text-muted);
+    }
+    .mh-label {
+      color: var(--text-secondary);
+      font-size: 0.65rem;
+      margin-left: auto;
+    }
+
+    .md-explain {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      line-height: 1.65;
+      margin-top: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid rgba(255,255,255,0.04);
+    }
+    .md-explain code {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-primary);
+      background: var(--bg-elevated);
+      padding: 0.1rem 0.3rem;
+      border-radius: 3px;
+    }
+
+    /* Stack frame detail */
+    .stack-frame {
+      width: 100%;
+    }
+    .sf-row {
+      display: flex;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      line-height: 2.2;
+      border-bottom: 1px solid rgba(255,255,255,0.03);
+      padding: 0 0.25rem;
+    }
+    .sf-offset {
+      color: var(--text-muted);
+      min-width: 70px;
+    }
+    .sf-val {
+      color: var(--layer-6-memory);
+      min-width: 150px;
+    }
+    .sf-desc {
+      color: var(--text-secondary);
+      font-size: 0.68rem;
+    }
+    .sf-pointer {
+      color: #F59E0B;
+      font-size: 0.65rem;
+      margin-left: auto;
+    }
+
+    .note-box {
+      width: 100%;
+      background: var(--bg-surface);
+      border-left: 2px solid var(--layer-6-memory);
+      padding: 0.75rem 1rem;
+      border-radius: 0 4px 4px 0;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <div class="scene">
+    <div class="intro">
+      <div class="label">Layer 06 — Memory</div>
+      <h1>Virtual address space</h1>
+      <p>The OS maps the executable into a virtual address space — a per-process illusion of contiguous memory. The program's code, data, stack, and heap each occupy distinct regions. The MMU (Memory Management Unit) translates virtual addresses to physical RAM addresses using page tables. Click a region to inspect its contents during Hello World execution.</p>
+    </div>
+
+    <div class="mem-layout">
+      <div class="mem-map">
+        <div class="mem-region" data-region="kernel">
+          <div class="mem-region-addr">0xFFFFFFFF...</div>
+          <div class="mem-region-name">Kernel space</div>
+          <div class="mem-region-size">Upper half — inaccessible to userspace</div>
+        </div>
+        <div class="mem-gap">↕ unmapped</div>
+        <div class="mem-region" data-region="stack">
+          <div class="mem-region-addr">0x7FFE0000...</div>
+          <div class="mem-region-name">Stack ↓</div>
+          <div class="mem-region-size">Grows downward — local vars, return addrs</div>
+        </div>
+        <div class="mem-gap">↕ ~47 bits of address space</div>
+        <div class="mem-region" data-region="heap">
+          <div class="mem-region-addr">0x00600000...</div>
+          <div class="mem-region-name">Heap ↑</div>
+          <div class="mem-region-size">Grows upward — malloc/free</div>
+        </div>
+        <div class="mem-region" data-region="bss">
+          <div class="mem-region-addr">0x00404000...</div>
+          <div class="mem-region-name">.bss</div>
+          <div class="mem-region-size">Uninitialized globals — zero-filled</div>
+        </div>
+        <div class="mem-region" data-region="data">
+          <div class="mem-region-addr">0x00403000...</div>
+          <div class="mem-region-name">.data</div>
+          <div class="mem-region-size">Initialized global/static variables</div>
+        </div>
+        <div class="mem-region active" data-region="rodata">
+          <div class="mem-region-addr">0x00402000...</div>
+          <div class="mem-region-name">.rodata</div>
+          <div class="mem-region-size">Read-only data — string literals</div>
+        </div>
+        <div class="mem-region" data-region="text">
+          <div class="mem-region-addr">0x00401000...</div>
+          <div class="mem-region-name">.text</div>
+          <div class="mem-region-size">Executable code — the machine instructions</div>
+        </div>
+      </div>
+
+      <div class="mem-detail" id="detailPanel">
+        <div class="md-header" id="detailHeader">.rodata — Read-only data</div>
+        <div class="md-body" id="detailBody"></div>
+      </div>
+    </div>
+
+    <div class="note-box">
+      Virtual memory provides three properties: <strong>isolation</strong> (each process has its own address space — one process cannot read another's memory), <strong>abstraction</strong> (the program sees contiguous addresses regardless of physical RAM fragmentation), and <strong>overcommitment</strong> (the OS can map more virtual memory than physical RAM exists, paging to disk when needed). The MMU performs address translation in hardware, adding near-zero overhead per memory access through the TLB (Translation Lookaside Buffer) cache.
+    </div>
+  </div>
+
+  <script>
+    const regions = {
+      kernel: {
+        title: 'Kernel space',
+        content: `
+          <div class="md-explain">
+            The upper half of the 64-bit address space is reserved for the kernel. User-mode code cannot access these addresses — attempting to do so triggers a segmentation fault. When the program calls <code>printf</code>, which internally calls the <code>write</code> syscall, the CPU switches to ring 0 (kernel mode), temporarily granting access to kernel memory. The kernel writes the string bytes to the stdout file descriptor's buffer, then returns to user mode.
+          </div>
+        `
+      },
+      stack: {
+        title: 'Stack — main() frame',
+        content: `
+          <div class="stack-frame">
+            <div class="sf-row">
+              <span class="sf-offset">RSP+0x10</span>
+              <span class="sf-val">0x00401034</span>
+              <span class="sf-desc">return address (back to __libc_start_main)</span>
+              <span class="sf-pointer">← saved by call</span>
+            </div>
+            <div class="sf-row">
+              <span class="sf-offset">RSP+0x08</span>
+              <span class="sf-val">0x7FFE0028</span>
+              <span class="sf-desc">saved RBP (caller's frame pointer)</span>
+              <span class="sf-pointer">← push rbp</span>
+            </div>
+            <div class="sf-row">
+              <span class="sf-offset">RSP</span>
+              <span class="sf-val">(frame base)</span>
+              <span class="sf-desc">current stack pointer after push</span>
+              <span class="sf-pointer">← RBP = RSP</span>
+            </div>
+          </div>
+          <div class="md-explain">
+            Hello World's stack frame is minimal — main has no local variables. The only stack activity is saving/restoring the frame pointer and the return address pushed by <code>call</code>. A function with local variables would grow the frame downward by decrementing RSP.
+          </div>
+        `
+      },
+      heap: {
+        title: 'Heap',
+        content: `
+          <div class="md-explain">
+            Hello World never calls <code>malloc</code>, so this region sees no direct allocation from our code. However, the C runtime (glibc) and printf's internal buffering may allocate heap memory during initialization. The heap grows upward from the program break (set via <code>brk</code>/<code>sbrk</code> syscalls) or through <code>mmap</code> for larger allocations.
+          </div>
+        `
+      },
+      bss: {
+        title: '.bss — Uninitialized data',
+        content: `
+          <div class="md-explain">
+            The BSS (Block Started by Symbol) segment holds global and static variables declared without an initializer. The OS zero-fills this region at load time. Hello World declares no global variables, so this section is empty or near-empty — it may contain internal glibc state. The BSS segment occupies no space in the executable file on disk; only its size is recorded. The OS allocates and zeroes the memory at program load.
+          </div>
+        `
+      },
+      data: {
+        title: '.data — Initialized data',
+        content: `
+          <div class="md-explain">
+            Stores global and static variables with explicit initial values. Hello World has none, but a program with <code>int count = 42;</code> at file scope would place the value 42 here. Unlike .bss, .data occupies space in the executable file — the initial values are copied from disk into this memory region at load time.
+          </div>
+        `
+      },
+      rodata: {
+        title: '.rodata — Read-only data',
+        content: `
+          <div class="mem-hex-row">
+            <span class="mh-addr">0x00402000:</span>
+            <span class="mh-bytes">48 65 6C 6C 6F 2C 20</span>
+            <span class="mh-ascii">Hello,·</span>
+          </div>
+          <div class="mem-hex-row">
+            <span class="mh-addr">0x00402007:</span>
+            <span class="mh-bytes">57 6F 72 6C 64 21 0A 00</span>
+            <span class="mh-ascii">World!\\n\\0</span>
+          </div>
+          <div class="md-explain">
+            The string literal <code>"Hello, World!\n"</code> lives here as a sequence of ASCII bytes: each character maps to its 7-bit code (H=0x48, e=0x65, ...), <code>\n</code> is 0x0A (linefeed), and 0x00 is the null terminator that C string functions use to find the end. The <code>lea rdi, [.LC0]</code> instruction from the assembly layer loads the address 0x00402000 — pointing to the 'H' — into the first-argument register. This page is mapped read-only; any write attempt causes a segfault.
+          </div>
+        `
+      },
+      text: {
+        title: '.text — Executable code',
+        content: `
+          <div class="mem-hex-row">
+            <span class="mh-addr">0x00401000:</span>
+            <span class="mh-bytes">55 48 89 E5</span>
+            <span class="mh-label">push rbp; mov rbp,rsp</span>
+          </div>
+          <div class="mem-hex-row">
+            <span class="mh-addr">0x00401004:</span>
+            <span class="mh-bytes">48 8D 3D F5 0F 00 00</span>
+            <span class="mh-label">lea rdi,[.LC0]</span>
+          </div>
+          <div class="mem-hex-row">
+            <span class="mh-addr">0x0040100B:</span>
+            <span class="mh-bytes">31 C0 E8 xx xx xx xx</span>
+            <span class="mh-label">xor eax,eax; call printf</span>
+          </div>
+          <div class="mem-hex-row">
+            <span class="mh-addr">0x00401012:</span>
+            <span class="mh-bytes">B8 00 00 00 00 5D C3</span>
+            <span class="mh-label">mov eax,0; pop rbp; ret</span>
+          </div>
+          <div class="md-explain">
+            The machine code from Layer 04, loaded into memory at a fixed virtual address. The memory page is mapped with execute permission — the CPU's instruction fetcher reads from here. This region is also read-only; self-modifying code would require explicit <code>mprotect</code> calls. The RIP register points into this region during execution, advancing through these bytes instruction by instruction.
+          </div>
+        `
+      }
+    };
+
+    const regionEls = document.querySelectorAll('.mem-region');
+    const detailHeader = document.getElementById('detailHeader');
+    const detailBody = document.getElementById('detailBody');
+
+    function showRegion(regionKey) {
+      const info = regions[regionKey];
+      regionEls.forEach(el => el.classList.remove('active'));
+      document.querySelector(`[data-region="${regionKey}"]`).classList.add('active');
+      detailHeader.textContent = info.title;
+      detailBody.innerHTML = info.content;
+    }
+
+    regionEls.forEach(el => {
+      el.addEventListener('click', () => showRegion(el.dataset.region));
+    });
+
+    showRegion('rodata');
+    window.parent?.postMessage({ type: 'module-progress', layer: 6, progress: 1 }, '*');
+  </script>
+</body>
+</html>

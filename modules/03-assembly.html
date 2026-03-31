@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="../styles/global.css">
+  <style>
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100vh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      background: var(--bg-deep);
+      padding-bottom: 80px;
+    }
+
+    .scene {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2rem;
+      max-width: 900px;
+      width: 100%;
+      padding: 2rem;
+    }
+
+    .intro {
+      text-align: center;
+    }
+    .intro .label {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--layer-3-asm);
+      margin-bottom: 0.5rem;
+    }
+    .intro h1 {
+      font-family: var(--font-display);
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-bottom: 0.5rem;
+    }
+    .intro p {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    /* Side by side layout */
+    .split-view {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      width: 100%;
+    }
+
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .panel-header {
+      padding: 0.6rem 0.85rem;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--text-secondary);
+    }
+    .panel-body {
+      padding: 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      line-height: 1.9;
+    }
+
+    /* C source side */
+    .c-line {
+      padding: 0.1rem 0.5rem;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .c-line:hover, .c-line.highlighted {
+      background: rgba(34, 211, 238, 0.08);
+    }
+    .c-kw { color: #C792EA; }
+    .c-fn { color: #82AAFF; }
+    .c-str { color: var(--layer-1-source); }
+    .c-num { color: #F78C6C; }
+    .c-punc { color: var(--text-secondary); }
+
+    /* ASM side */
+    .asm-group {
+      margin-bottom: 0.5rem;
+      padding: 0.3rem 0.5rem;
+      border-radius: 3px;
+      border-left: 2px solid transparent;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .asm-group:hover, .asm-group.highlighted {
+      background: rgba(34, 211, 238, 0.06);
+      border-left-color: var(--layer-3-asm);
+    }
+    .asm-label {
+      color: var(--layer-3-asm);
+    }
+    .asm-instr {
+      color: #82AAFF;
+    }
+    .asm-reg {
+      color: #C792EA;
+    }
+    .asm-imm {
+      color: #F78C6C;
+    }
+    .asm-comment {
+      color: var(--text-muted);
+      font-style: italic;
+    }
+    .asm-directive {
+      color: var(--text-muted);
+    }
+
+    /* Annotation panel */
+    .annotation-panel {
+      width: 100%;
+      background: var(--bg-surface);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 6px;
+      padding: 1rem 1.25rem;
+      min-height: 80px;
+    }
+    .annotation-panel .title {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--layer-3-asm);
+      margin-bottom: 0.5rem;
+    }
+    .annotation-panel .desc {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      line-height: 1.65;
+    }
+    .annotation-panel .desc code {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-primary);
+      background: var(--bg-elevated);
+      padding: 0.1rem 0.35rem;
+      border-radius: 3px;
+    }
+
+    /* Register state */
+    .registers {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.5rem;
+      width: 100%;
+    }
+    .reg-box {
+      background: var(--bg-surface);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 4px;
+      padding: 0.5rem 0.65rem;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+    }
+    .reg-name {
+      color: #C792EA;
+      font-size: 0.6rem;
+      letter-spacing: 0.05em;
+    }
+    .reg-val {
+      color: var(--text-secondary);
+      margin-top: 0.15rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="scene">
+    <div class="intro">
+      <div class="label">Layer 03 — Assembly</div>
+      <h1>x86-64 instructions</h1>
+      <p>The compiler translates the AST into assembly — a human-readable notation for the CPU's instruction set. Each C statement expands into one or more instructions that operate on registers and memory addresses. Hover over either side to see the mapping.</p>
+    </div>
+
+    <div class="split-view">
+      <div class="panel">
+        <div class="panel-header">hello.c</div>
+        <div class="panel-body">
+          <div class="c-line" data-group="prologue"><span class="c-kw">int</span> <span class="c-fn">main</span><span class="c-punc">()</span> <span class="c-punc">{</span></div>
+          <div class="c-line" data-group="printf">&nbsp;&nbsp;<span class="c-fn">printf</span><span class="c-punc">(</span><span class="c-str">"Hello, World!\n"</span><span class="c-punc">)</span><span class="c-punc">;</span></div>
+          <div class="c-line" data-group="return">&nbsp;&nbsp;<span class="c-kw">return</span> <span class="c-num">0</span><span class="c-punc">;</span></div>
+          <div class="c-line" data-group="epilogue"><span class="c-punc">}</span></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">gcc -S -O0 hello.c → hello.s (x86-64, simplified)</div>
+        <div class="panel-body">
+          <div class="asm-group" data-group="prologue">
+            <div><span class="asm-label">main:</span></div>
+            <div>&nbsp;&nbsp;<span class="asm-instr">push</span>&nbsp;&nbsp;&nbsp;<span class="asm-reg">rbp</span> <span class="asm-comment">; save caller's frame</span></div>
+            <div>&nbsp;&nbsp;<span class="asm-instr">mov</span>&nbsp;&nbsp;&nbsp;&nbsp;<span class="asm-reg">rbp</span>, <span class="asm-reg">rsp</span> <span class="asm-comment">; set up stack frame</span></div>
+          </div>
+          <div class="asm-group" data-group="printf">
+            <div>&nbsp;&nbsp;<span class="asm-instr">lea</span>&nbsp;&nbsp;&nbsp;&nbsp;<span class="asm-reg">rdi</span>, [<span class="asm-label">.LC0</span>] <span class="asm-comment">; load string address</span></div>
+            <div>&nbsp;&nbsp;<span class="asm-instr">xor</span>&nbsp;&nbsp;&nbsp;&nbsp;<span class="asm-reg">eax</span>, <span class="asm-reg">eax</span> <span class="asm-comment">; zero varargs float count</span></div>
+            <div>&nbsp;&nbsp;<span class="asm-instr">call</span>&nbsp;&nbsp;&nbsp;<span class="asm-label">printf</span> <span class="asm-comment">; call libc printf</span></div>
+          </div>
+          <div class="asm-group" data-group="return">
+            <div>&nbsp;&nbsp;<span class="asm-instr">mov</span>&nbsp;&nbsp;&nbsp;&nbsp;<span class="asm-reg">eax</span>, <span class="asm-imm">0</span> <span class="asm-comment">; return value → eax</span></div>
+          </div>
+          <div class="asm-group" data-group="epilogue">
+            <div>&nbsp;&nbsp;<span class="asm-instr">pop</span>&nbsp;&nbsp;&nbsp;&nbsp;<span class="asm-reg">rbp</span> <span class="asm-comment">; restore caller's frame</span></div>
+            <div>&nbsp;&nbsp;<span class="asm-instr">ret</span> <span class="asm-comment">; return to caller</span></div>
+          </div>
+          <div class="asm-group" data-group="data" style="margin-top:0.75rem; padding-top:0.5rem; border-top: 1px solid rgba(255,255,255,0.04);">
+            <div><span class="asm-directive">.section .rodata</span></div>
+            <div><span class="asm-label">.LC0:</span></div>
+            <div>&nbsp;&nbsp;<span class="asm-directive">.string</span> <span style="color:var(--layer-1-source)">"Hello, World!\n"</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="annotation-panel" id="annotationPanel">
+      <div class="title">Instruction detail</div>
+      <div class="desc" id="annotationText">Hover over a line group on either side to see what it does at the hardware level.</div>
+    </div>
+
+    <div class="registers">
+      <div class="reg-box"><div class="reg-name">RDI</div><div class="reg-val">1st argument</div></div>
+      <div class="reg-box"><div class="reg-name">RSI</div><div class="reg-val">2nd argument</div></div>
+      <div class="reg-box"><div class="reg-name">EAX</div><div class="reg-val">return value</div></div>
+      <div class="reg-box"><div class="reg-name">RBP</div><div class="reg-val">frame pointer</div></div>
+      <div class="reg-box"><div class="reg-name">RSP</div><div class="reg-val">stack pointer</div></div>
+      <div class="reg-box"><div class="reg-name">RIP</div><div class="reg-val">instruction ptr</div></div>
+      <div class="reg-box"><div class="reg-name">RAX</div><div class="reg-val">accumulator</div></div>
+      <div class="reg-box"><div class="reg-name">RBX</div><div class="reg-val">callee-saved</div></div>
+    </div>
+  </div>
+
+  <script>
+    const annotations = {
+      prologue: '<code>push rbp</code> saves the calling function\'s base pointer onto the stack. <code>mov rbp, rsp</code> establishes a new stack frame for <code>main</code>. This two-instruction sequence appears at the start of nearly every function — it\'s the System V AMD64 ABI calling convention.',
+      printf: '<code>lea rdi, [.LC0]</code> loads the address of the string constant into <code>rdi</code> — the register designated for the first function argument in the x86-64 calling convention. <code>xor eax, eax</code> zeroes the register that counts floating-point varargs (printf uses none here). <code>call printf</code> pushes the return address onto the stack and jumps to libc\'s printf implementation.',
+      return: '<code>mov eax, 0</code> places the return value (0, meaning success) into <code>eax</code>. The calling convention dictates that integer return values live in <code>eax</code>/<code>rax</code>. The shell process that launched the program will read this value.',
+      epilogue: '<code>pop rbp</code> restores the previous stack frame. <code>ret</code> pops the return address from the stack into <code>rip</code> (the instruction pointer), transferring control back to whichever function called <code>main</code> — typically <code>__libc_start_main</code>.',
+      data: 'The <code>.rodata</code> section stores read-only data. The string literal <code>"Hello, World!\\n"</code> is placed here by the compiler. At runtime, this section gets mapped to a memory page marked as non-writable. The <code>lea</code> instruction above references the address of <code>.LC0</code>, which the linker will resolve to the final memory address.'
+    };
+
+    document.querySelectorAll('[data-group]').forEach(el => {
+      el.addEventListener('mouseenter', () => {
+        const group = el.dataset.group;
+        document.querySelectorAll(`[data-group="${group}"]`).forEach(e => e.classList.add('highlighted'));
+        document.getElementById('annotationText').innerHTML = annotations[group] || '';
+      });
+      el.addEventListener('mouseleave', () => {
+        document.querySelectorAll('[data-group]').forEach(e => e.classList.remove('highlighted'));
+      });
+    });
+
+    window.parent?.postMessage({ type: 'module-progress', layer: 3, progress: 1 }, '*');
+  </script>
+</body>
+</html>

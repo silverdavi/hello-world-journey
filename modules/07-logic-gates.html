@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="../styles/global.css">
+  <style>
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100vh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      background: var(--bg-deep);
+      padding-bottom: 80px;
+    }
+    .scene {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2rem;
+      max-width: 960px;
+      width: 100%;
+      padding: 2rem;
+    }
+    .intro { text-align: center; }
+    .intro .label {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--layer-7-gates);
+      margin-bottom: 0.5rem;
+    }
+    .intro h1 {
+      font-family: var(--font-display);
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-bottom: 0.5rem;
+    }
+    .intro p {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      max-width: 620px;
+      margin: 0 auto;
+    }
+
+    /* Sub-tabs */
+    .sub-tabs {
+      display: flex;
+      gap: 2px;
+      width: 100%;
+    }
+    .sub-tab {
+      flex: 1;
+      padding: 0.6rem;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      background: var(--bg-surface);
+      cursor: pointer;
+      transition: all 0.3s;
+      border: 1px solid transparent;
+    }
+    .sub-tab:first-child { border-radius: 6px 0 0 6px; }
+    .sub-tab:last-child { border-radius: 0 6px 6px 0; }
+    .sub-tab.active {
+      color: var(--layer-7-gates);
+      background: var(--bg-elevated);
+      border-color: rgba(251, 146, 60, 0.2);
+    }
+
+    .sub-panel { display: none; width: 100%; }
+    .sub-panel.active { display: flex; flex-direction: column; gap: 1rem; }
+
+    /* Gate cards */
+    .gate-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+    }
+    .gate-card {
+      background: var(--bg-surface);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 6px;
+      padding: 1rem;
+      text-align: center;
+    }
+    .gate-name {
+      font-family: var(--font-display);
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--layer-7-gates);
+      margin-bottom: 0.5rem;
+    }
+    .gate-symbol {
+      font-size: 2rem;
+      margin-bottom: 0.5rem;
+      color: var(--text-primary);
+    }
+    .gate-canvas {
+      width: 100%;
+      height: 80px;
+      margin-bottom: 0.5rem;
+    }
+    .truth-table {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .truth-table th {
+      color: var(--text-muted);
+      font-weight: 400;
+      padding: 0.25rem 0.4rem;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .truth-table td {
+      color: var(--text-secondary);
+      padding: 0.2rem 0.4rem;
+    }
+    .truth-table .out-1 { color: var(--layer-7-gates); font-weight: 600; }
+    .truth-table .out-0 { color: var(--text-muted); }
+
+    /* Interactive gate playground */
+    .gate-playground {
+      background: var(--bg-surface);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 6px;
+      padding: 1.25rem;
+    }
+    .gp-title {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 0.75rem;
+    }
+    .gp-inputs {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+    .gp-bit-toggle {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.25rem;
+    }
+    .gp-bit-label {
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      color: var(--text-muted);
+    }
+    .gp-bit {
+      width: 36px;
+      height: 36px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 1rem;
+      font-weight: 700;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: var(--bg-elevated);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .gp-bit.on {
+      background: rgba(251, 146, 60, 0.15);
+      border-color: rgba(251, 146, 60, 0.4);
+      color: var(--layer-7-gates);
+    }
+    .gp-result {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      padding: 0.6rem;
+      background: var(--bg-elevated);
+      border-radius: 4px;
+    }
+    .gp-result .val {
+      color: var(--layer-7-gates);
+      font-weight: 600;
+    }
+
+    /* Adder circuit */
+    .adder-section {
+      background: var(--bg-surface);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .adder-header {
+      padding: 0.65rem 0.85rem;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+    .adder-body {
+      padding: 1rem;
+    }
+    .adder-canvas-container {
+      width: 100%;
+      height: 200px;
+      position: relative;
+    }
+    .adder-canvas-container canvas {
+      width: 100%;
+      height: 100%;
+    }
+    .adder-controls {
+      display: flex;
+      gap: 2rem;
+      align-items: center;
+      margin-top: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid rgba(255,255,255,0.04);
+    }
+    .ac-group {
+      display: flex;
+      gap: 0.35rem;
+      align-items: center;
+    }
+    .ac-label {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      min-width: 30px;
+    }
+    .ac-arrow {
+      color: var(--text-muted);
+      font-size: 1.2rem;
+    }
+
+    .adder-explain {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      line-height: 1.65;
+      margin-top: 0.75rem;
+    }
+    .adder-explain code {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-primary);
+      background: var(--bg-elevated);
+      padding: 0.1rem 0.3rem;
+      border-radius: 3px;
+    }
+
+    /* ALU section */
+    .alu-overview {
+      background: var(--bg-surface);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 6px;
+      padding: 1.25rem;
+    }
+    .alu-grid {
+      display: grid;
+      grid-template-columns: 1fr 120px 1fr;
+      gap: 1rem;
+      align-items: center;
+    }
+    .alu-input, .alu-output {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+    }
+    .alu-input-label, .alu-output-label {
+      font-size: 0.6rem;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 0.3rem;
+    }
+    .alu-input-val, .alu-output-val {
+      color: var(--text-secondary);
+    }
+    .alu-box {
+      background: var(--bg-elevated);
+      border: 1px solid rgba(251, 146, 60, 0.2);
+      border-radius: 6px;
+      padding: 1rem;
+      text-align: center;
+    }
+    .alu-box-title {
+      font-family: var(--font-display);
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--layer-7-gates);
+    }
+    .alu-box-sub {
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      color: var(--text-muted);
+      margin-top: 0.25rem;
+    }
+
+    .note-box {
+      width: 100%;
+      background: var(--bg-surface);
+      border-left: 2px solid var(--layer-7-gates);
+      padding: 0.75rem 1rem;
+      border-radius: 0 4px 4px 0;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <div class="scene">
+    <div class="intro">
+      <div class="label">Layer 07 — Logic Gates</div>
+      <h1>Boolean operations in silicon</h1>
+      <p>Every CPU operation — addition, comparison, memory addressing — reduces to combinations of logic gates: AND, OR, NOT, XOR. These gates implement Boolean algebra in hardware. An adder that computes <code>0 + 0</code> for the <code>xor eax, eax</code> instruction is built from a few XOR and AND gates. The ALU contains thousands of these circuits operating in parallel.</p>
+    </div>
+
+    <div class="sub-tabs">
+      <div class="sub-tab active" data-panel="gates">Fundamental gates</div>
+      <div class="sub-tab" data-panel="adder">Half adder / Full adder</div>
+      <div class="sub-tab" data-panel="alu">ALU overview</div>
+    </div>
+
+    <!-- Fundamental gates -->
+    <div class="sub-panel active" id="panel-gates">
+      <div class="gate-grid">
+        <div class="gate-card">
+          <div class="gate-name">AND</div>
+          <canvas class="gate-canvas" id="gateAND" width="200" height="80"></canvas>
+          <table class="truth-table">
+            <tr><th>A</th><th>B</th><th>Out</th></tr>
+            <tr><td>0</td><td>0</td><td class="out-0">0</td></tr>
+            <tr><td>0</td><td>1</td><td class="out-0">0</td></tr>
+            <tr><td>1</td><td>0</td><td class="out-0">0</td></tr>
+            <tr><td>1</td><td>1</td><td class="out-1">1</td></tr>
+          </table>
+        </div>
+        <div class="gate-card">
+          <div class="gate-name">OR</div>
+          <canvas class="gate-canvas" id="gateOR" width="200" height="80"></canvas>
+          <table class="truth-table">
+            <tr><th>A</th><th>B</th><th>Out</th></tr>
+            <tr><td>0</td><td>0</td><td class="out-0">0</td></tr>
+            <tr><td>0</td><td>1</td><td class="out-1">1</td></tr>
+            <tr><td>1</td><td>0</td><td class="out-1">1</td></tr>
+            <tr><td>1</td><td>1</td><td class="out-1">1</td></tr>
+          </table>
+        </div>
+        <div class="gate-card">
+          <div class="gate-name">XOR</div>
+          <canvas class="gate-canvas" id="gateXOR" width="200" height="80"></canvas>
+          <table class="truth-table">
+            <tr><th>A</th><th>B</th><th>Out</th></tr>
+            <tr><td>0</td><td>0</td><td class="out-0">0</td></tr>
+            <tr><td>0</td><td>1</td><td class="out-1">1</td></tr>
+            <tr><td>1</td><td>0</td><td class="out-1">1</td></tr>
+            <tr><td>1</td><td>1</td><td class="out-0">0</td></tr>
+          </table>
+        </div>
+        <div class="gate-card">
+          <div class="gate-name">NOT</div>
+          <canvas class="gate-canvas" id="gateNOT" width="200" height="80"></canvas>
+          <table class="truth-table">
+            <tr><th>A</th><th>Out</th></tr>
+            <tr><td>0</td><td class="out-1">1</td></tr>
+            <tr><td>1</td><td class="out-0">0</td></tr>
+          </table>
+        </div>
+        <div class="gate-card">
+          <div class="gate-name">NAND</div>
+          <canvas class="gate-canvas" id="gateNAND" width="200" height="80"></canvas>
+          <table class="truth-table">
+            <tr><th>A</th><th>B</th><th>Out</th></tr>
+            <tr><td>0</td><td>0</td><td class="out-1">1</td></tr>
+            <tr><td>0</td><td>1</td><td class="out-1">1</td></tr>
+            <tr><td>1</td><td>0</td><td class="out-1">1</td></tr>
+            <tr><td>1</td><td>1</td><td class="out-0">0</td></tr>
+          </table>
+        </div>
+        <div class="gate-card">
+          <div class="gate-name">NOR</div>
+          <canvas class="gate-canvas" id="gateNOR" width="200" height="80"></canvas>
+          <table class="truth-table">
+            <tr><th>A</th><th>B</th><th>Out</th></tr>
+            <tr><td>0</td><td>0</td><td class="out-1">1</td></tr>
+            <tr><td>0</td><td>1</td><td class="out-0">0</td></tr>
+            <tr><td>1</td><td>0</td><td class="out-0">0</td></tr>
+            <tr><td>1</td><td>1</td><td class="out-0">0</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <div class="gate-playground">
+        <div class="gp-title">Interactive — toggle inputs</div>
+        <div class="gp-inputs">
+          <div class="gp-bit-toggle">
+            <span class="gp-bit-label">A</span>
+            <div class="gp-bit" id="inputA" data-val="0">0</div>
+          </div>
+          <div class="gp-bit-toggle">
+            <span class="gp-bit-label">B</span>
+            <div class="gp-bit" id="inputB" data-val="0">0</div>
+          </div>
+          <span style="color:var(--text-muted); font-size:0.7rem; margin:0 0.5rem">→</span>
+          <div class="gp-result" id="gateResults"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Half adder / Full adder -->
+    <div class="sub-panel" id="panel-adder">
+      <div class="adder-section">
+        <div class="adder-header">Half adder — adds two 1-bit numbers</div>
+        <div class="adder-body">
+          <div class="adder-controls">
+            <div class="ac-group">
+              <span class="ac-label">A:</span>
+              <div class="gp-bit" id="haA" data-val="0">0</div>
+            </div>
+            <div class="ac-group">
+              <span class="ac-label">B:</span>
+              <div class="gp-bit" id="haB" data-val="0">0</div>
+            </div>
+            <span class="ac-arrow">→</span>
+            <div class="ac-group">
+              <span class="ac-label">Sum:</span>
+              <div class="gp-bit on" id="haSum" style="cursor:default">0</div>
+            </div>
+            <div class="ac-group">
+              <span class="ac-label">Carry:</span>
+              <div class="gp-bit" id="haCarry" style="cursor:default">0</div>
+            </div>
+          </div>
+          <div class="adder-explain">
+            A half adder computes the sum and carry of two bits. <code>Sum = A XOR B</code> and <code>Carry = A AND B</code>. Two gates total. When <code>xor eax, eax</code> zeroes the register, 32 of these circuits operate in parallel — one per bit position — all producing 0 because each bit is XORed with itself.
+          </div>
+        </div>
+      </div>
+
+      <div class="adder-section">
+        <div class="adder-header">Full adder — adds two bits plus carry-in</div>
+        <div class="adder-body">
+          <div class="adder-controls">
+            <div class="ac-group">
+              <span class="ac-label">A:</span>
+              <div class="gp-bit" id="faA" data-val="0">0</div>
+            </div>
+            <div class="ac-group">
+              <span class="ac-label">B:</span>
+              <div class="gp-bit" id="faB" data-val="0">0</div>
+            </div>
+            <div class="ac-group">
+              <span class="ac-label">Cin:</span>
+              <div class="gp-bit" id="faCin" data-val="0">0</div>
+            </div>
+            <span class="ac-arrow">→</span>
+            <div class="ac-group">
+              <span class="ac-label">Sum:</span>
+              <div class="gp-bit on" id="faSum" style="cursor:default">0</div>
+            </div>
+            <div class="ac-group">
+              <span class="ac-label">Cout:</span>
+              <div class="gp-bit" id="faCout" style="cursor:default">0</div>
+            </div>
+          </div>
+          <div class="adder-explain">
+            A full adder extends the half adder with a carry input — necessary for multi-bit addition. <code>Sum = A XOR B XOR Cin</code>, <code>Cout = (A AND B) OR (Cin AND (A XOR B))</code>. Five gates total. Chain 32 full adders (connecting each Cout to the next Cin) to build a 32-bit ripple-carry adder. The CPU's actual adder uses carry-lookahead to compute all carries in parallel, reducing latency from O(n) to O(log n) gate delays.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ALU overview -->
+    <div class="sub-panel" id="panel-alu">
+      <div class="alu-overview">
+        <div class="alu-grid">
+          <div class="alu-input">
+            <div class="alu-input-label">Operand A (from register file)</div>
+            <div class="alu-input-val">EAX: 0x00000000</div>
+            <div style="margin-top:1rem">
+              <div class="alu-input-label">Operand B (from register file)</div>
+              <div class="alu-input-val">EAX: 0x00000000</div>
+            </div>
+            <div style="margin-top:1rem">
+              <div class="alu-input-label">Operation</div>
+              <div class="alu-input-val" style="color:var(--layer-7-gates)">XOR (opcode 0x31)</div>
+            </div>
+          </div>
+          <div class="alu-box">
+            <div class="alu-box-title">ALU</div>
+            <div class="alu-box-sub">Arithmetic Logic Unit</div>
+          </div>
+          <div class="alu-output">
+            <div class="alu-output-label">Result → EAX</div>
+            <div class="alu-output-val">0x00000000</div>
+            <div style="margin-top:1rem">
+              <div class="alu-output-label">Flags (EFLAGS register)</div>
+              <div class="alu-output-val" style="font-size:0.68rem">
+                ZF=1 (zero)<br>
+                SF=0 (positive)<br>
+                CF=0 (no carry)<br>
+                OF=0 (no overflow)
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="note-box">
+        The ALU receives two operands and an operation selector from the instruction decoder. The selector activates the appropriate internal circuit — the adder, the bitwise logic unit, the shifter, or the comparator. For <code>xor eax, eax</code>, the XOR circuit performs a bitwise exclusive-or across all 32 bit positions simultaneously. The result and condition flags are written in the same clock cycle. A modern CPU contains multiple ALUs — Intel's Golden Cove core has four integer ALUs that can execute four independent operations per cycle.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Tab switching
+    document.querySelectorAll('.sub-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.sub-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.sub-panel').forEach(p => p.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById(`panel-${tab.dataset.panel}`).classList.add('active');
+      });
+    });
+
+    // Draw gate symbols on canvases
+    function drawGateSymbol(canvasId, type) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      ctx.strokeStyle = 'rgba(251, 146, 60, 0.6)';
+      ctx.fillStyle = 'rgba(251, 146, 60, 0.08)';
+      ctx.lineWidth = 1.5;
+
+      const cx = w/2, cy = h/2;
+
+      ctx.beginPath();
+      // Input lines
+      ctx.moveTo(30, cy - 15); ctx.lineTo(cx - 25, cy - 15);
+      if (type !== 'NOT') {
+        ctx.moveTo(30, cy + 15); ctx.lineTo(cx - 25, cy + 15);
+      }
+      // Output line
+      ctx.moveTo(cx + 30, cy); ctx.lineTo(w - 30, cy);
+      ctx.stroke();
+
+      // Gate body
+      ctx.beginPath();
+      if (type === 'AND' || type === 'NAND') {
+        ctx.moveTo(cx - 25, cy - 25);
+        ctx.lineTo(cx - 25, cy + 25);
+        ctx.lineTo(cx, cy + 25);
+        ctx.arc(cx, cy, 25, Math.PI/2, -Math.PI/2, true);
+        ctx.closePath();
+      } else if (type === 'OR' || type === 'NOR' || type === 'XOR') {
+        ctx.moveTo(cx - 25, cy - 25);
+        ctx.quadraticCurveTo(cx - 10, cy, cx - 25, cy + 25);
+        ctx.quadraticCurveTo(cx + 5, cy + 25, cx + 25, cy);
+        ctx.quadraticCurveTo(cx + 5, cy - 25, cx - 25, cy - 25);
+        ctx.closePath();
+      } else if (type === 'NOT') {
+        ctx.moveTo(cx - 20, cy - 20);
+        ctx.lineTo(cx + 20, cy);
+        ctx.lineTo(cx - 20, cy + 20);
+        ctx.closePath();
+      }
+      ctx.fill();
+      ctx.stroke();
+
+      // Bubble for NAND/NOR/NOT
+      if (type === 'NAND' || type === 'NOR' || type === 'NOT') {
+        const bx = type === 'NOT' ? cx + 24 : cx + 29;
+        ctx.beginPath();
+        ctx.arc(bx, cy, 4, 0, Math.PI * 2);
+        ctx.fillStyle = 'var(--bg-deep)';
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // XOR extra curve
+      if (type === 'XOR') {
+        ctx.beginPath();
+        ctx.moveTo(cx - 30, cy - 25);
+        ctx.quadraticCurveTo(cx - 15, cy, cx - 30, cy + 25);
+        ctx.stroke();
+      }
+
+      // Labels
+      ctx.fillStyle = 'rgba(255,255,255,0.3)';
+      ctx.font = '9px JetBrains Mono';
+      ctx.fillText('A', 15, cy - 11);
+      if (type !== 'NOT') ctx.fillText('B', 15, cy + 19);
+      ctx.fillText('Out', w - 50, cy - 5);
+    }
+
+    ['AND', 'OR', 'XOR', 'NOT', 'NAND', 'NOR'].forEach(g => {
+      drawGateSymbol('gate' + g, g);
+    });
+
+    // Interactive gate playground
+    function setupToggle(id) {
+      const el = document.getElementById(id);
+      el.addEventListener('click', () => {
+        const v = el.dataset.val === '0' ? '1' : '0';
+        el.dataset.val = v;
+        el.textContent = v;
+        el.classList.toggle('on', v === '1');
+        updateResults();
+      });
+    }
+
+    function updateResults() {
+      const a = parseInt(document.getElementById('inputA').dataset.val);
+      const b = parseInt(document.getElementById('inputB').dataset.val);
+      const results = [
+        `AND: <span class="val">${a & b}</span>`,
+        `OR: <span class="val">${a | b}</span>`,
+        `XOR: <span class="val">${a ^ b}</span>`,
+        `NAND: <span class="val">${(a & b) ^ 1}</span>`,
+        `NOR: <span class="val">${(a | b) ^ 1}</span>`,
+      ].join(' &nbsp;|&nbsp; ');
+      document.getElementById('gateResults').innerHTML = results;
+    }
+
+    setupToggle('inputA');
+    setupToggle('inputB');
+    updateResults();
+
+    // Half adder
+    function setupHalfAdder() {
+      ['haA', 'haB'].forEach(id => {
+        document.getElementById(id).addEventListener('click', function() {
+          const v = this.dataset.val === '0' ? '1' : '0';
+          this.dataset.val = v;
+          this.textContent = v;
+          this.classList.toggle('on', v === '1');
+          updateHA();
+        });
+      });
+    }
+    function updateHA() {
+      const a = parseInt(document.getElementById('haA').dataset.val);
+      const b = parseInt(document.getElementById('haB').dataset.val);
+      const sum = a ^ b;
+      const carry = a & b;
+      const sumEl = document.getElementById('haSum');
+      const carryEl = document.getElementById('haCarry');
+      sumEl.textContent = sum;
+      sumEl.classList.toggle('on', sum === 1);
+      carryEl.textContent = carry;
+      carryEl.classList.toggle('on', carry === 1);
+    }
+    setupHalfAdder();
+
+    // Full adder
+    function setupFullAdder() {
+      ['faA', 'faB', 'faCin'].forEach(id => {
+        document.getElementById(id).addEventListener('click', function() {
+          const v = this.dataset.val === '0' ? '1' : '0';
+          this.dataset.val = v;
+          this.textContent = v;
+          this.classList.toggle('on', v === '1');
+          updateFA();
+        });
+      });
+    }
+    function updateFA() {
+      const a = parseInt(document.getElementById('faA').dataset.val);
+      const b = parseInt(document.getElementById('faB').dataset.val);
+      const cin = parseInt(document.getElementById('faCin').dataset.val);
+      const sum = a ^ b ^ cin;
+      const cout = (a & b) | (cin & (a ^ b));
+      const sumEl = document.getElementById('faSum');
+      const coutEl = document.getElementById('faCout');
+      sumEl.textContent = sum;
+      sumEl.classList.toggle('on', sum === 1);
+      coutEl.textContent = cout;
+      coutEl.classList.toggle('on', cout === 1);
+    }
+    setupFullAdder();
+
+    window.parent?.postMessage({ type: 'module-progress', layer: 7, progress: 1 }, '*');
+  </script>
+</body>
+</html>

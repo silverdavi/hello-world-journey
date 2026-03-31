@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="../styles/global.css">
+  <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+  <style>
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100vh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      background: var(--bg-deep);
+      padding-bottom: 80px;
+    }
+
+    .scene {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2.5rem;
+      max-width: 900px;
+      width: 100%;
+      padding: 2rem;
+    }
+
+    .intro {
+      text-align: center;
+    }
+    .intro .label {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--layer-2-compile);
+      margin-bottom: 0.5rem;
+    }
+    .intro h1 {
+      font-family: var(--font-display);
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      margin-bottom: 0.5rem;
+    }
+    .intro p {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    /* Phase tabs */
+    .phases {
+      display: flex;
+      gap: 2px;
+      width: 100%;
+    }
+    .phase-tab {
+      flex: 1;
+      padding: 0.65rem 0.5rem;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      background: var(--bg-surface);
+      cursor: pointer;
+      transition: all 0.3s;
+      border: 1px solid transparent;
+    }
+    .phase-tab:first-child { border-radius: 6px 0 0 6px; }
+    .phase-tab:last-child { border-radius: 0 6px 6px 0; }
+    .phase-tab.active {
+      color: var(--layer-2-compile);
+      background: var(--bg-elevated);
+      border-color: rgba(74, 222, 128, 0.2);
+    }
+    .phase-tab:hover:not(.active) {
+      color: var(--text-secondary);
+      background: var(--bg-hover);
+    }
+
+    /* Phase panels */
+    .phase-panel {
+      display: none;
+      width: 100%;
+    }
+    .phase-panel.active {
+      display: block;
+    }
+
+    /* Preprocessor phase */
+    .preprocess-demo {
+      display: flex;
+      gap: 1.5rem;
+      width: 100%;
+    }
+    .pp-card {
+      flex: 1;
+      background: var(--bg-surface);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .pp-card-header {
+      padding: 0.6rem 0.85rem;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+    }
+    .pp-card-header .count {
+      color: var(--layer-2-compile);
+    }
+    .pp-card-body {
+      padding: 0.85rem;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      line-height: 1.7;
+      max-height: 280px;
+      overflow-y: auto;
+      color: var(--text-secondary);
+    }
+    .pp-card-body .highlight-line {
+      color: var(--text-primary);
+    }
+    .pp-card-body .expanded {
+      color: var(--layer-2-compile);
+      opacity: 0.6;
+    }
+    .pp-card-body .ellipsis {
+      color: var(--text-muted);
+      font-style: italic;
+    }
+    .pp-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--layer-2-compile);
+      font-size: 1.5rem;
+      flex-shrink: 0;
+      opacity: 0.5;
+    }
+
+    .pp-note {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      background: var(--bg-surface);
+      border-left: 2px solid var(--layer-2-compile);
+      padding: 0.75rem 1rem;
+      border-radius: 0 4px 4px 0;
+      width: 100%;
+    }
+
+    /* Tokenization phase */
+    .token-display {
+      width: 100%;
+      background: var(--bg-surface);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 6px;
+      padding: 1.25rem;
+    }
+    .token-stream {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+    .token {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      padding: 0.25rem 0.5rem;
+      border-radius: 3px;
+      border: 1px solid;
+      cursor: default;
+      transition: transform 0.2s;
+    }
+    .token:hover {
+      transform: translateY(-2px);
+    }
+    .token-keyword { background: rgba(199,146,234,0.1); border-color: rgba(199,146,234,0.3); color: #C792EA; }
+    .token-identifier { background: rgba(130,170,255,0.1); border-color: rgba(130,170,255,0.3); color: #82AAFF; }
+    .token-literal { background: rgba(245,166,35,0.1); border-color: rgba(245,166,35,0.3); color: #F5A623; }
+    .token-punctuation { background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.1); color: var(--text-secondary); }
+    .token-type { background: rgba(255,203,107,0.1); border-color: rgba(255,203,107,0.3); color: #FFCB6B; }
+    .token-preproc { background: rgba(195,232,141,0.1); border-color: rgba(195,232,141,0.3); color: #C3E88D; }
+
+    .token-legend {
+      display: flex;
+      gap: 1rem;
+      margin-top: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .token-legend-item {
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .token-legend-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+
+    /* AST phase */
+    .ast-container {
+      width: 100%;
+      background: var(--bg-surface);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 6px;
+      padding: 1rem;
+    }
+    .ast-svg {
+      width: 100%;
+      height: 400px;
+    }
+    .ast-svg text {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      fill: var(--text-secondary);
+    }
+    .ast-svg .node-rect {
+      rx: 4;
+      ry: 4;
+    }
+    .ast-svg .link {
+      fill: none;
+      stroke: rgba(74, 222, 128, 0.2);
+      stroke-width: 1.5;
+    }
+    .ast-note {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      margin-top: 0.75rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="scene">
+    <div class="intro">
+      <div class="label">Layer 02 — Compilation</div>
+      <h1>Three transformations</h1>
+      <p>gcc processes the source in distinct phases: preprocessing, tokenization, and parsing into an abstract syntax tree. Each phase discards information the next phase doesn't need.</p>
+    </div>
+
+    <div class="phases">
+      <div class="phase-tab active" data-phase="preprocess">1. Preprocessor</div>
+      <div class="phase-tab" data-phase="tokenize">2. Tokenization</div>
+      <div class="phase-tab" data-phase="ast">3. Syntax Tree</div>
+    </div>
+
+    <!-- Phase 1: Preprocessor -->
+    <div class="phase-panel active" id="phase-preprocess">
+      <div class="preprocess-demo">
+        <div class="pp-card">
+          <div class="pp-card-header">
+            <span>hello.c</span>
+            <span class="count">6 lines</span>
+          </div>
+          <div class="pp-card-body">
+            <div class="highlight-line">#include &lt;stdio.h&gt;</div>
+            <div>&nbsp;</div>
+            <div>int main() {</div>
+            <div>&nbsp;&nbsp;printf("Hello, World!\n");</div>
+            <div>&nbsp;&nbsp;return 0;</div>
+            <div>}</div>
+          </div>
+        </div>
+        <div class="pp-arrow">→</div>
+        <div class="pp-card">
+          <div class="pp-card-header">
+            <span>hello.i (preprocessed)</span>
+            <span class="count">~800 lines</span>
+          </div>
+          <div class="pp-card-body">
+            <div class="expanded">// ... compiler builtin definitions ...</div>
+            <div class="expanded">typedef long unsigned int size_t;</div>
+            <div class="expanded">typedef __builtin_va_list __gnuc_va_list;</div>
+            <div class="ellipsis">... (700+ lines of type definitions,</div>
+            <div class="ellipsis">&nbsp;&nbsp;&nbsp;&nbsp;function declarations from stdio.h,</div>
+            <div class="ellipsis">&nbsp;&nbsp;&nbsp;&nbsp;and transitive includes) ...</div>
+            <div class="expanded">extern int printf(const char *__restrict __format, ...);</div>
+            <div class="expanded">extern int fprintf(FILE *__restrict __stream, ...</div>
+            <div class="expanded">&nbsp;&nbsp;&nbsp;&nbsp;const char *__restrict __format, ...);</div>
+            <div class="expanded">extern int scanf(const char *__restrict __format, ...);</div>
+            <div class="ellipsis">... (more declarations) ...</div>
+            <div>&nbsp;</div>
+            <div class="highlight-line">int main() {</div>
+            <div class="highlight-line">&nbsp;&nbsp;printf("Hello, World!\n");</div>
+            <div class="highlight-line">&nbsp;&nbsp;return 0;</div>
+            <div class="highlight-line">}</div>
+          </div>
+        </div>
+      </div>
+      <div class="pp-note">
+        <code>#include &lt;stdio.h&gt;</code> is textual substitution — the preprocessor replaces that single line with the entire contents of the header file, plus every header that <em>stdio.h</em> itself includes. The original 6-line file becomes ~800 lines. The compiler never sees the <code>#include</code> directive.
+      </div>
+    </div>
+
+    <!-- Phase 2: Tokenization -->
+    <div class="phase-panel" id="phase-tokenize">
+      <div class="token-display">
+        <div class="token-stream" id="tokenStream"></div>
+        <div class="token-legend">
+          <div class="token-legend-item"><div class="token-legend-dot" style="background:#FFCB6B"></div>type</div>
+          <div class="token-legend-item"><div class="token-legend-dot" style="background:#C792EA"></div>keyword</div>
+          <div class="token-legend-item"><div class="token-legend-dot" style="background:#82AAFF"></div>identifier</div>
+          <div class="token-legend-item"><div class="token-legend-dot" style="background:#F5A623"></div>literal</div>
+          <div class="token-legend-item"><div class="token-legend-dot" style="background:var(--text-secondary)"></div>punctuation</div>
+        </div>
+      </div>
+      <div class="pp-note">
+        The lexer (tokenizer) reads characters left-to-right and groups them into tokens — the smallest meaningful units. Whitespace and comments are discarded. Each token carries a type tag that the parser uses to build the tree in the next phase.
+      </div>
+    </div>
+
+    <!-- Phase 3: AST -->
+    <div class="phase-panel" id="phase-ast">
+      <div class="ast-container">
+        <svg class="ast-svg" id="astSvg"></svg>
+        <div class="ast-note">
+          The parser arranges tokens into a tree that represents the program's grammatical organization. Each node corresponds to a language construct — function declaration, function call, return statement. The tree preserves the logical relationships between constructs while discarding syntactic details like semicolons and braces.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tabs = document.querySelectorAll('.phase-tab');
+    const panels = document.querySelectorAll('.phase-panel');
+
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        const phase = tab.dataset.phase;
+        tabs.forEach(t => t.classList.remove('active'));
+        panels.forEach(p => p.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById(`phase-${phase}`).classList.add('active');
+
+        const idx = Array.from(tabs).indexOf(tab);
+        window.parent?.postMessage({ type: 'module-progress', layer: 2, progress: (idx + 1) / 3 }, '*');
+
+        if (phase === 'ast' && !astDrawn) drawAST();
+      });
+    });
+
+    // Tokenization data
+    const tokens = [
+      { text: 'int', cls: 'token-type' },
+      { text: 'main', cls: 'token-identifier' },
+      { text: '(', cls: 'token-punctuation' },
+      { text: ')', cls: 'token-punctuation' },
+      { text: '{', cls: 'token-punctuation' },
+      { text: 'printf', cls: 'token-identifier' },
+      { text: '(', cls: 'token-punctuation' },
+      { text: '"Hello, World!\\n"', cls: 'token-literal' },
+      { text: ')', cls: 'token-punctuation' },
+      { text: ';', cls: 'token-punctuation' },
+      { text: 'return', cls: 'token-keyword' },
+      { text: '0', cls: 'token-literal' },
+      { text: ';', cls: 'token-punctuation' },
+      { text: '}', cls: 'token-punctuation' },
+    ];
+
+    const stream = document.getElementById('tokenStream');
+    tokens.forEach(tok => {
+      const el = document.createElement('span');
+      el.className = `token ${tok.cls}`;
+      el.textContent = tok.text;
+      stream.appendChild(el);
+    });
+
+    // AST drawing with D3
+    let astDrawn = false;
+    function drawAST() {
+      astDrawn = true;
+      const data = {
+        name: 'TranslationUnit',
+        children: [
+          {
+            name: 'FunctionDecl',
+            detail: 'main → int',
+            children: [
+              {
+                name: 'CompoundStmt',
+                children: [
+                  {
+                    name: 'CallExpr',
+                    detail: 'printf',
+                    children: [
+                      { name: 'StringLiteral', detail: '"Hello, World!\\n"' }
+                    ]
+                  },
+                  {
+                    name: 'ReturnStmt',
+                    children: [
+                      { name: 'IntegerLiteral', detail: '0' }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      };
+
+      const svg = d3.select('#astSvg');
+      const width = svg.node().getBoundingClientRect().width;
+      const height = 400;
+      const margin = { top: 30, right: 40, bottom: 30, left: 40 };
+
+      const root = d3.hierarchy(data);
+      const treeLayout = d3.tree().size([
+        width - margin.left - margin.right,
+        height - margin.top - margin.bottom
+      ]);
+      treeLayout(root);
+
+      const g = svg.append('g')
+        .attr('transform', `translate(${margin.left},${margin.top})`);
+
+      // Links
+      g.selectAll('.link')
+        .data(root.links())
+        .join('path')
+        .attr('class', 'link')
+        .attr('d', d3.linkVertical().x(d => d.x).y(d => d.y));
+
+      // Nodes
+      const node = g.selectAll('.node')
+        .data(root.descendants())
+        .join('g')
+        .attr('transform', d => `translate(${d.x},${d.y})`);
+
+      node.append('rect')
+        .attr('class', 'node-rect')
+        .attr('width', d => {
+          const label = d.data.detail ? `${d.data.name}: ${d.data.detail}` : d.data.name;
+          return label.length * 6.5 + 16;
+        })
+        .attr('height', 24)
+        .attr('x', d => {
+          const label = d.data.detail ? `${d.data.name}: ${d.data.detail}` : d.data.name;
+          return -(label.length * 6.5 + 16) / 2;
+        })
+        .attr('y', -12)
+        .attr('fill', 'var(--bg-elevated)')
+        .attr('stroke', 'rgba(74, 222, 128, 0.25)')
+        .attr('stroke-width', 1);
+
+      node.append('text')
+        .attr('text-anchor', 'middle')
+        .attr('dy', '0.35em')
+        .text(d => d.data.detail ? `${d.data.name}: ${d.data.detail}` : d.data.name);
+    }
+  </script>
+</body>
+</html>

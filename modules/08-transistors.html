@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="../styles/global.css">
+  <style>
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100vh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      background: var(--bg-deep);
+      padding-bottom: 80px;
+    }
+    .scene {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2rem;
+      max-width: 960px;
+      width: 100%;
+      padding: 2rem;
+    }
+    .intro { text-align: center; }
+    .intro .label {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--layer-8-transistor);
+      margin-bottom: 0.5rem;
+    }
+    .intro h1 {
+      font-family: var(--font-display);
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-bottom: 0.5rem;
+    }
+    .intro p {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      max-width: 620px;
+      margin: 0 auto;
+    }
+
+    .sub-tabs {
+      display: flex;
+      gap: 2px;
+      width: 100%;
+    }
+    .sub-tab {
+      flex: 1;
+      padding: 0.6rem;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      background: var(--bg-surface);
+      cursor: pointer;
+      transition: all 0.3s;
+      border: 1px solid transparent;
+    }
+    .sub-tab:first-child { border-radius: 6px 0 0 6px; }
+    .sub-tab:last-child { border-radius: 0 6px 6px 0; }
+    .sub-tab.active {
+      color: var(--layer-8-transistor);
+      background: var(--bg-elevated);
+      border-color: rgba(226, 232, 240, 0.15);
+    }
+
+    .sub-panel { display: none; width: 100%; }
+    .sub-panel.active { display: flex; flex-direction: column; gap: 1rem; }
+
+    /* MOSFET diagram */
+    .mosfet-section {
+      background: var(--bg-surface);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .ms-header {
+      padding: 0.65rem 0.85rem;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+    .ms-body {
+      padding: 1.25rem;
+    }
+
+    .mosfet-diagram {
+      display: flex;
+      gap: 2rem;
+      align-items: flex-start;
+    }
+    .mosfet-visual {
+      flex: 1;
+      min-width: 300px;
+    }
+    .mosfet-canvas {
+      width: 100%;
+      height: 280px;
+    }
+    .mosfet-info {
+      flex: 1;
+    }
+    .mosfet-state {
+      display: flex;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+    .ms-indicator {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      padding: 0.4rem 0.75rem;
+      border-radius: 4px;
+      background: var(--bg-elevated);
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+    .ms-indicator .label {
+      font-size: 0.58rem;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .ms-indicator .value {
+      margin-top: 0.15rem;
+      color: var(--text-secondary);
+    }
+    .ms-indicator.active .value {
+      color: var(--layer-8-transistor);
+    }
+
+    .gate-voltage-control {
+      margin: 1rem 0;
+    }
+    .gv-label {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      margin-bottom: 0.35rem;
+    }
+    .gv-slider {
+      width: 100%;
+      -webkit-appearance: none;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--bg-elevated);
+      outline: none;
+    }
+    .gv-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--layer-8-transistor);
+      cursor: pointer;
+    }
+    .gv-value {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--layer-8-transistor);
+      margin-top: 0.25rem;
+    }
+    .gv-threshold {
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      color: var(--text-muted);
+      margin-top: 0.15rem;
+    }
+
+    .mosfet-explain {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      line-height: 1.65;
+    }
+    .mosfet-explain code {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-primary);
+      background: var(--bg-elevated);
+      padding: 0.1rem 0.3rem;
+      border-radius: 3px;
+    }
+
+    /* CMOS Inverter */
+    .cmos-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+    .cmos-card {
+      background: var(--bg-surface);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 6px;
+      padding: 1.25rem;
+    }
+    .cmos-card-title {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 500;
+      color: var(--layer-8-transistor);
+      margin-bottom: 0.75rem;
+    }
+    .cmos-canvas {
+      width: 100%;
+      height: 220px;
+      margin-bottom: 0.75rem;
+    }
+    .cmos-toggle {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+    .ct-label {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--text-muted);
+    }
+    .ct-btn {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      padding: 0.3rem 0.85rem;
+      border: 1px solid rgba(226, 232, 240, 0.2);
+      background: transparent;
+      color: var(--text-secondary);
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .ct-btn.active {
+      background: rgba(226, 232, 240, 0.1);
+      color: var(--layer-8-transistor);
+      border-color: rgba(226, 232, 240, 0.4);
+    }
+    .ct-output {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+    .ct-output .val {
+      color: var(--layer-8-transistor);
+      font-weight: 600;
+    }
+
+    /* Scale section */
+    .scale-facts {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+    }
+    .scale-card {
+      background: var(--bg-surface);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 6px;
+      padding: 1rem;
+      text-align: center;
+    }
+    .scale-number {
+      font-family: var(--font-display);
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--layer-8-transistor);
+      margin-bottom: 0.25rem;
+    }
+    .scale-unit {
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 0.35rem;
+    }
+    .scale-desc {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .note-box {
+      width: 100%;
+      background: var(--bg-surface);
+      border-left: 2px solid var(--layer-8-transistor);
+      padding: 0.75rem 1rem;
+      border-radius: 0 4px 4px 0;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <div class="scene">
+    <div class="intro">
+      <div class="label">Layer 08 — Transistors</div>
+      <h1>Voltage-controlled switches</h1>
+      <p>Every logic gate from the previous layer is built from MOSFETs — Metal-Oxide-Semiconductor Field-Effect Transistors. A MOSFET is a switch controlled by voltage: apply voltage to the gate terminal, and current flows between source and drain. Remove it, and current stops. Two complementary MOSFETs (NMOS + PMOS) form a CMOS inverter — the building block of all digital logic.</p>
+    </div>
+
+    <div class="sub-tabs">
+      <div class="sub-tab active" data-panel="mosfet">MOSFET physics</div>
+      <div class="sub-tab" data-panel="cmos">CMOS inverter & NAND</div>
+      <div class="sub-tab" data-panel="scale">Scale</div>
+    </div>
+
+    <!-- MOSFET physics -->
+    <div class="sub-panel active" id="panel-mosfet">
+      <div class="mosfet-section">
+        <div class="ms-header">NMOS transistor — cross-section</div>
+        <div class="ms-body">
+          <div class="mosfet-diagram">
+            <div class="mosfet-visual">
+              <canvas class="mosfet-canvas" id="mosfetCanvas" width="400" height="280"></canvas>
+            </div>
+            <div class="mosfet-info">
+              <div class="mosfet-state">
+                <div class="ms-indicator" id="indGate">
+                  <div class="label">Gate (V_G)</div>
+                  <div class="value" id="vgDisplay">0.0 V</div>
+                </div>
+                <div class="ms-indicator" id="indState">
+                  <div class="label">State</div>
+                  <div class="value" id="stateDisplay">OFF — no channel</div>
+                </div>
+                <div class="ms-indicator" id="indCurrent">
+                  <div class="label">I_DS</div>
+                  <div class="value" id="currentDisplay">0 A</div>
+                </div>
+              </div>
+
+              <div class="gate-voltage-control">
+                <div class="gv-label">Gate voltage (drag to control)</div>
+                <input type="range" class="gv-slider" id="vgSlider" min="0" max="100" value="0">
+                <div class="gv-value" id="vgReadout">V_G = 0.00 V</div>
+                <div class="gv-threshold">Threshold voltage V_th ≈ 0.35 V (3nm process)</div>
+              </div>
+
+              <div class="mosfet-explain" id="mosfetExplain">
+                The gate terminal sits above a thin oxide insulator (SiO₂, ~1nm thick in modern processes). With V_G = 0, the p-type silicon substrate has no free electrons between the n-type source and drain regions — no current flows. This corresponds to a logical 0 input.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CMOS -->
+    <div class="sub-panel" id="panel-cmos">
+      <div class="cmos-pair">
+        <div class="cmos-card">
+          <div class="cmos-card-title">CMOS Inverter (NOT gate)</div>
+          <canvas class="cmos-canvas" id="inverterCanvas" width="300" height="220"></canvas>
+          <div class="cmos-toggle">
+            <span class="ct-label">Input:</span>
+            <button class="ct-btn active" id="invIn0" data-val="0">0 (0V)</button>
+            <button class="ct-btn" id="invIn1" data-val="1">1 (0.7V)</button>
+            <span class="ct-output">→ Output: <span class="val" id="invOut">1</span></span>
+          </div>
+          <div class="mosfet-explain">
+            A CMOS inverter pairs one PMOS (top, connected to V_DD) and one NMOS (bottom, connected to ground). When input = 0: PMOS conducts, NMOS blocks → output connects to V_DD (logical 1). When input = 1: NMOS conducts, PMOS blocks → output connects to ground (logical 0). No static current flows in either state — power is consumed only during switching. This is why CMOS dominates: near-zero static power dissipation.
+          </div>
+        </div>
+        <div class="cmos-card">
+          <div class="cmos-card-title">CMOS NAND gate (2-input)</div>
+          <canvas class="cmos-canvas" id="nandCanvas" width="300" height="220"></canvas>
+          <div class="cmos-toggle">
+            <span class="ct-label">A:</span>
+            <button class="ct-btn active" id="nandA0" data-val="0">0</button>
+            <button class="ct-btn" id="nandA1" data-val="1">1</button>
+            <span class="ct-label" style="margin-left:0.5rem">B:</span>
+            <button class="ct-btn active" id="nandB0" data-val="0">0</button>
+            <button class="ct-btn" id="nandB1" data-val="1">1</button>
+            <span class="ct-output">→ <span class="val" id="nandOut">1</span></span>
+          </div>
+          <div class="mosfet-explain">
+            The NAND gate uses 4 transistors: two PMOS in parallel (either one can pull output high) and two NMOS in series (both must conduct to pull output low). Output is 0 only when both inputs are 1. NAND is functionally complete — any Boolean function can be built from NAND gates alone. Processors are often described in terms of NAND-gate equivalents for this reason.
+          </div>
+        </div>
+      </div>
+
+      <div class="note-box">
+        The <code>xor eax, eax</code> instruction from our Hello World program activates a 32-bit XOR circuit. Each bit position requires a CMOS XOR gate built from ~8–12 transistors (depending on the implementation). For 32 bits: ~256–384 transistors switch simultaneously, all within a single clock cycle (~0.3 nanoseconds at 3 GHz). The transistors charge and discharge their output capacitances, propagating voltage levels through the circuit. The final output voltages settle into the pattern that represents the number 0x00000000.
+      </div>
+    </div>
+
+    <!-- Scale -->
+    <div class="sub-panel" id="panel-scale">
+      <div class="scale-facts">
+        <div class="scale-card">
+          <div class="scale-number">~300</div>
+          <div class="scale-unit">transistors</div>
+          <div class="scale-desc">to XOR a 32-bit register with itself — the <code>xor eax, eax</code> instruction that zeroes a register</div>
+        </div>
+        <div class="scale-card">
+          <div class="scale-number">~50,000</div>
+          <div class="scale-unit">transistors</div>
+          <div class="scale-desc">activated per clock cycle to execute one instruction through the full pipeline (fetch, decode, execute, writeback)</div>
+        </div>
+        <div class="scale-card">
+          <div class="scale-number">~400,000</div>
+          <div class="scale-unit">transistor switchings</div>
+          <div class="scale-desc">to execute all 8 instructions in our Hello World main function (excluding printf internals)</div>
+        </div>
+      </div>
+
+      <div class="scale-facts" style="margin-top:0.75rem">
+        <div class="scale-card">
+          <div class="scale-number">3 nm</div>
+          <div class="scale-unit">gate length</div>
+          <div class="scale-desc">current leading-edge process node. The gate oxide is ~5 silicon atoms thick. Quantum tunneling becomes a design constraint.</div>
+        </div>
+        <div class="scale-card">
+          <div class="scale-number">0.7 V</div>
+          <div class="scale-unit">supply voltage</div>
+          <div class="scale-desc">V_DD for modern 3nm CMOS. Lower voltage = less power dissipation, but reduced noise margins and slower switching.</div>
+        </div>
+        <div class="scale-card">
+          <div class="scale-number">~10¹⁰</div>
+          <div class="scale-unit">transistors per chip</div>
+          <div class="scale-desc">Apple M2: 20 billion. AMD EPYC 9004: 90 billion. Each one a voltage-controlled switch, 3 nm across.</div>
+        </div>
+      </div>
+
+      <div class="mosfet-section" style="margin-top:0.75rem">
+        <div class="ms-header">From printf("Hello, World!\n") to electrons</div>
+        <div class="ms-body">
+          <div class="mosfet-explain">
+            The entire chain: 6 lines of C → ~800 lines after preprocessing → an AST with ~8 nodes → 8 assembly instructions → 21 bytes of machine code → 8 fetch-decode-execute cycles → ~400,000 transistor switching events across the CPU die → voltage transitions propagating at ~70% the speed of light through copper interconnects 10nm wide → charges accumulating and depleting in silicon channels 3nm across.
+            <br><br>
+            Each character of "Hello, World!\n" is a byte. <code>printf</code> passes these 14 bytes to the kernel via the <code>write</code> syscall. The kernel copies them to a terminal buffer. The terminal emulator reads the buffer and maps each byte to a glyph. The GPU rasterizes the glyphs into pixel values. The display controller converts pixel values to analog voltages. The LCD panel applies those voltages across liquid crystal cells, modulating backlight transmission.
+            <br><br>
+            From <code>printf</code> to photons leaving your screen: ~10 microseconds, ~10⁸ transistor switchings, crossing the boundary between software and physics at every layer.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Tab switching
+    document.querySelectorAll('.sub-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.sub-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.sub-panel').forEach(p => p.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById(`panel-${tab.dataset.panel}`).classList.add('active');
+      });
+    });
+
+    // MOSFET cross-section drawing
+    const mc = document.getElementById('mosfetCanvas');
+    const mctx = mc.getContext('2d');
+    const slider = document.getElementById('vgSlider');
+
+    function drawMOSFET(vg) {
+      const w = mc.width, h = mc.height;
+      mctx.clearRect(0, 0, w, h);
+
+      const vth = 35; // threshold on 0-100 scale
+      const conducting = vg >= vth;
+      const channelAlpha = conducting ? Math.min((vg - vth) / 65, 1) : 0;
+
+      // Substrate (p-type silicon)
+      mctx.fillStyle = '#1a1a3a';
+      mctx.fillRect(40, 140, 320, 120);
+
+      // Source and Drain (n-type regions)
+      mctx.fillStyle = '#2a4a8a';
+      mctx.fillRect(50, 140, 80, 50);  // Source
+      mctx.fillRect(270, 140, 80, 50); // Drain
+
+      // Channel region (inversion layer)
+      if (conducting) {
+        mctx.fillStyle = `rgba(96, 165, 250, ${channelAlpha * 0.6})`;
+        mctx.fillRect(130, 140, 140, 8);
+
+        // Electron flow arrows
+        mctx.strokeStyle = `rgba(96, 165, 250, ${channelAlpha * 0.8})`;
+        mctx.lineWidth = 1.5;
+        for (let x = 145; x < 260; x += 25) {
+          mctx.beginPath();
+          mctx.moveTo(x, 144);
+          mctx.lineTo(x + 12, 144);
+          mctx.lineTo(x + 8, 141);
+          mctx.moveTo(x + 12, 144);
+          mctx.lineTo(x + 8, 147);
+          mctx.stroke();
+        }
+      }
+
+      // Gate oxide (SiO2)
+      mctx.fillStyle = '#3a3a2a';
+      mctx.fillRect(120, 120, 160, 20);
+
+      // Gate electrode
+      const gateColor = conducting ? `rgba(226, 232, 240, ${0.5 + channelAlpha * 0.5})` : 'rgba(226, 232, 240, 0.4)';
+      mctx.fillStyle = gateColor;
+      mctx.fillRect(140, 95, 120, 25);
+
+      // Terminal labels
+      mctx.font = '11px JetBrains Mono';
+      mctx.textAlign = 'center';
+
+      mctx.fillStyle = '#82AAFF';
+      mctx.fillText('Source (S)', 90, 210);
+      mctx.fillText('Drain (D)', 310, 210);
+
+      mctx.fillStyle = conducting ? '#E2E8F0' : '#8B8D93';
+      mctx.fillText('Gate (G)', 200, 85);
+
+      // Voltage annotation
+      mctx.fillStyle = '#4E5058';
+      mctx.font = '9px JetBrains Mono';
+      mctx.fillText('SiO₂ insulator', 200, 135);
+      mctx.fillText('p-type Si substrate', 200, 245);
+      mctx.fillText('n+', 90, 158);
+      mctx.fillText('n+', 310, 158);
+
+      // Terminal lines
+      mctx.strokeStyle = 'rgba(255,255,255,0.15)';
+      mctx.lineWidth = 1;
+      mctx.setLineDash([3,3]);
+
+      mctx.beginPath();
+      mctx.moveTo(90, 140); mctx.lineTo(90, 125);
+      mctx.moveTo(310, 140); mctx.lineTo(310, 125);
+      mctx.moveTo(200, 95); mctx.lineTo(200, 75);
+      mctx.stroke();
+      mctx.setLineDash([]);
+
+      // V_G indicator
+      mctx.fillStyle = conducting ? 'rgba(96, 165, 250, 0.8)' : 'rgba(255,255,255,0.3)';
+      mctx.font = '10px JetBrains Mono';
+      const vgVolts = (vg / 100 * 0.7).toFixed(2);
+      mctx.fillText(`V_G = ${vgVolts}V`, 200, 70);
+
+      if (conducting) {
+        mctx.fillStyle = 'rgba(96, 165, 250, 0.5)';
+        mctx.font = '9px JetBrains Mono';
+        mctx.fillText('inversion layer (channel)', 200, 155);
+      }
+    }
+
+    slider.addEventListener('input', () => {
+      const vg = parseInt(slider.value);
+      const vgVolts = (vg / 100 * 0.7).toFixed(2);
+      const vth = 35;
+      const conducting = vg >= vth;
+
+      document.getElementById('vgDisplay').textContent = `${vgVolts} V`;
+      document.getElementById('vgReadout').textContent = `V_G = ${vgVolts} V`;
+      document.getElementById('stateDisplay').textContent = conducting
+        ? 'ON — channel formed'
+        : 'OFF — no channel';
+      document.getElementById('indState').classList.toggle('active', conducting);
+      document.getElementById('indGate').classList.toggle('active', conducting);
+
+      const current = conducting ? ((vg - vth) / 65 * 0.5).toFixed(2) : '0';
+      document.getElementById('currentDisplay').textContent = conducting ? `~${current} mA` : '0 A';
+      document.getElementById('indCurrent').classList.toggle('active', conducting);
+
+      const explain = conducting
+        ? `With V_G = ${vgVolts}V (above threshold), the electric field from the gate repels holes in the p-type substrate and attracts electrons, forming a thin conducting channel — the inversion layer — between source and drain. Current flows. The channel conductance increases with gate voltage. This is the "on" state: logical 1 at the gate.`
+        : `The gate terminal sits above a thin oxide insulator (SiO₂, ~1nm thick in modern processes). With V_G = ${vgVolts}V (below threshold ≈ 0.25V), the p-type silicon substrate has no free electrons between the n-type source and drain regions — no current flows. This is the "off" state: logical 0 at the gate.`;
+      document.getElementById('mosfetExplain').textContent = explain;
+
+      drawMOSFET(vg);
+    });
+
+    drawMOSFET(0);
+
+    // CMOS inverter drawing
+    function drawInverter(input) {
+      const c = document.getElementById('inverterCanvas');
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, c.width, c.height);
+
+      const output = input === 0 ? 1 : 0;
+      const pmosOn = input === 0;
+      const nmosOn = input === 1;
+
+      ctx.font = '10px JetBrains Mono';
+      ctx.textAlign = 'center';
+
+      // VDD line
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.3)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(150, 15); ctx.lineTo(150, 50);
+      ctx.stroke();
+      ctx.fillStyle = '#E2E8F0';
+      ctx.fillText('V_DD', 150, 12);
+
+      // PMOS box
+      ctx.fillStyle = pmosOn ? 'rgba(96, 165, 250, 0.15)' : 'rgba(255,255,255,0.03)';
+      ctx.strokeStyle = pmosOn ? 'rgba(96, 165, 250, 0.4)' : 'rgba(255,255,255,0.1)';
+      ctx.fillRect(120, 50, 60, 35);
+      ctx.strokeRect(120, 50, 60, 35);
+      ctx.fillStyle = pmosOn ? '#60A5FA' : '#4E5058';
+      ctx.fillText('PMOS', 150, 72);
+      ctx.fillText(pmosOn ? 'ON' : 'OFF', 150, 82);
+
+      // Connection PMOS to NMOS
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.3)';
+      ctx.beginPath();
+      ctx.moveTo(150, 85); ctx.lineTo(150, 120);
+      ctx.stroke();
+
+      // Output tap
+      ctx.beginPath();
+      ctx.moveTo(150, 102); ctx.lineTo(230, 102);
+      ctx.stroke();
+      ctx.fillStyle = output ? '#E2E8F0' : '#4E5058';
+      ctx.fillText(`Out = ${output}`, 255, 106);
+
+      // NMOS box
+      ctx.fillStyle = nmosOn ? 'rgba(251, 146, 60, 0.15)' : 'rgba(255,255,255,0.03)';
+      ctx.strokeStyle = nmosOn ? 'rgba(251, 146, 60, 0.4)' : 'rgba(255,255,255,0.1)';
+      ctx.fillRect(120, 120, 60, 35);
+      ctx.strokeRect(120, 120, 60, 35);
+      ctx.fillStyle = nmosOn ? '#FB923C' : '#4E5058';
+      ctx.fillText('NMOS', 150, 142);
+      ctx.fillText(nmosOn ? 'ON' : 'OFF', 150, 152);
+
+      // GND line
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.3)';
+      ctx.beginPath();
+      ctx.moveTo(150, 155); ctx.lineTo(150, 190);
+      ctx.stroke();
+      ctx.fillStyle = '#8B8D93';
+      ctx.fillText('GND', 150, 202);
+
+      // Input line
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.2)';
+      ctx.beginPath();
+      ctx.moveTo(60, 102); ctx.lineTo(120, 102);
+      ctx.moveTo(60, 67); ctx.lineTo(120, 67);
+      ctx.moveTo(60, 137); ctx.lineTo(120, 137);
+      ctx.moveTo(60, 67); ctx.lineTo(60, 137);
+      ctx.stroke();
+      ctx.fillStyle = input ? '#E2E8F0' : '#4E5058';
+      ctx.fillText(`In = ${input}`, 40, 106);
+
+      // Current flow indicator
+      if (pmosOn) {
+        ctx.fillStyle = 'rgba(96, 165, 250, 0.4)';
+        ctx.beginPath();
+        ctx.moveTo(147, 35); ctx.lineTo(150, 28); ctx.lineTo(153, 35);
+        ctx.fill();
+        ctx.fillText('I', 165, 46);
+      }
+      if (nmosOn) {
+        ctx.fillStyle = 'rgba(251, 146, 60, 0.4)';
+        ctx.beginPath();
+        ctx.moveTo(147, 170); ctx.lineTo(150, 177); ctx.lineTo(153, 170);
+        ctx.fill();
+        ctx.fillText('I', 165, 180);
+      }
+    }
+
+    // NAND gate drawing
+    function drawNAND(a, b) {
+      const c = document.getElementById('nandCanvas');
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, c.width, c.height);
+
+      const output = (a === 1 && b === 1) ? 0 : 1;
+      const p1on = a === 0, p2on = b === 0;
+      const n1on = a === 1, n2on = b === 1;
+
+      ctx.font = '9px JetBrains Mono';
+      ctx.textAlign = 'center';
+
+      // VDD
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.3)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(150, 10); ctx.lineTo(150, 30);
+      ctx.stroke();
+      ctx.fillStyle = '#E2E8F0';
+      ctx.fillText('V_DD', 150, 8);
+
+      // PMOS pair (parallel) — split into two paths
+      ctx.beginPath();
+      ctx.moveTo(150, 30); ctx.lineTo(100, 30); ctx.lineTo(100, 45);
+      ctx.moveTo(150, 30); ctx.lineTo(200, 30); ctx.lineTo(200, 45);
+      ctx.stroke();
+
+      // P1
+      ctx.fillStyle = p1on ? 'rgba(96,165,250,0.15)' : 'rgba(255,255,255,0.03)';
+      ctx.strokeStyle = p1on ? 'rgba(96,165,250,0.35)' : 'rgba(255,255,255,0.1)';
+      ctx.fillRect(75, 45, 50, 25);
+      ctx.strokeRect(75, 45, 50, 25);
+      ctx.fillStyle = p1on ? '#60A5FA' : '#4E5058';
+      ctx.fillText('P1 (A)', 100, 62);
+
+      // P2
+      ctx.fillStyle = p2on ? 'rgba(96,165,250,0.15)' : 'rgba(255,255,255,0.03)';
+      ctx.strokeStyle = p2on ? 'rgba(96,165,250,0.35)' : 'rgba(255,255,255,0.1)';
+      ctx.fillRect(175, 45, 50, 25);
+      ctx.strokeRect(175, 45, 50, 25);
+      ctx.fillStyle = p2on ? '#60A5FA' : '#4E5058';
+      ctx.fillText('P2 (B)', 200, 62);
+
+      // Join back
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.3)';
+      ctx.beginPath();
+      ctx.moveTo(100, 70); ctx.lineTo(100, 85); ctx.lineTo(150, 85);
+      ctx.moveTo(200, 70); ctx.lineTo(200, 85); ctx.lineTo(150, 85);
+      ctx.moveTo(150, 85); ctx.lineTo(150, 100);
+      ctx.stroke();
+
+      // Output tap
+      ctx.beginPath();
+      ctx.moveTo(150, 92); ctx.lineTo(240, 92);
+      ctx.stroke();
+      ctx.fillStyle = output ? '#E2E8F0' : '#4E5058';
+      ctx.fillText(`Out = ${output}`, 265, 96);
+
+      // NMOS pair (series)
+      // N1
+      ctx.fillStyle = n1on ? 'rgba(251,146,60,0.15)' : 'rgba(255,255,255,0.03)';
+      ctx.strokeStyle = n1on ? 'rgba(251,146,60,0.35)' : 'rgba(255,255,255,0.1)';
+      ctx.fillRect(125, 100, 50, 25);
+      ctx.strokeRect(125, 100, 50, 25);
+      ctx.fillStyle = n1on ? '#FB923C' : '#4E5058';
+      ctx.fillText('N1 (A)', 150, 117);
+
+      // Wire between N1 and N2
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.3)';
+      ctx.beginPath();
+      ctx.moveTo(150, 125); ctx.lineTo(150, 140);
+      ctx.stroke();
+
+      // N2
+      ctx.fillStyle = n2on ? 'rgba(251,146,60,0.15)' : 'rgba(255,255,255,0.03)';
+      ctx.strokeStyle = n2on ? 'rgba(251,146,60,0.35)' : 'rgba(255,255,255,0.1)';
+      ctx.fillRect(125, 140, 50, 25);
+      ctx.strokeRect(125, 140, 50, 25);
+      ctx.fillStyle = n2on ? '#FB923C' : '#4E5058';
+      ctx.fillText('N2 (B)', 150, 157);
+
+      // GND
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.3)';
+      ctx.beginPath();
+      ctx.moveTo(150, 165); ctx.lineTo(150, 190);
+      ctx.stroke();
+      ctx.fillStyle = '#8B8D93';
+      ctx.fillText('GND', 150, 200);
+    }
+
+    // Inverter controls
+    let invInput = 0;
+    document.getElementById('invIn0').addEventListener('click', () => {
+      invInput = 0;
+      document.getElementById('invIn0').classList.add('active');
+      document.getElementById('invIn1').classList.remove('active');
+      document.getElementById('invOut').textContent = '1';
+      drawInverter(0);
+    });
+    document.getElementById('invIn1').addEventListener('click', () => {
+      invInput = 1;
+      document.getElementById('invIn1').classList.add('active');
+      document.getElementById('invIn0').classList.remove('active');
+      document.getElementById('invOut').textContent = '0';
+      drawInverter(1);
+    });
+    drawInverter(0);
+
+    // NAND controls
+    let nandA = 0, nandB = 0;
+    function updateNAND() {
+      const out = (nandA === 1 && nandB === 1) ? 0 : 1;
+      document.getElementById('nandOut').textContent = out;
+      drawNAND(nandA, nandB);
+    }
+    document.getElementById('nandA0').addEventListener('click', () => {
+      nandA = 0;
+      document.getElementById('nandA0').classList.add('active');
+      document.getElementById('nandA1').classList.remove('active');
+      updateNAND();
+    });
+    document.getElementById('nandA1').addEventListener('click', () => {
+      nandA = 1;
+      document.getElementById('nandA1').classList.add('active');
+      document.getElementById('nandA0').classList.remove('active');
+      updateNAND();
+    });
+    document.getElementById('nandB0').addEventListener('click', () => {
+      nandB = 0;
+      document.getElementById('nandB0').classList.add('active');
+      document.getElementById('nandB1').classList.remove('active');
+      updateNAND();
+    });
+    document.getElementById('nandB1').addEventListener('click', () => {
+      nandB = 1;
+      document.getElementById('nandB1').classList.add('active');
+      document.getElementById('nandB0').classList.remove('active');
+      updateNAND();
+    });
+    drawNAND(0, 0);
+
+    window.parent?.postMessage({ type: 'module-progress', layer: 8, progress: 1 }, '*');
+  </script>
+</body>
+</html>

@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="../styles/global.css">
+  <style>
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--bg-deep);
+    }
+
+    .scene {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2rem;
+      max-width: 800px;
+      width: 100%;
+      padding: 2rem;
+    }
+
+    .intro {
+      text-align: center;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeUp 0.8s var(--ease-out-expo) 0.3s forwards;
+    }
+    .intro .label {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--layer-1-source);
+      margin-bottom: 0.5rem;
+    }
+    .intro h1 {
+      font-family: var(--font-display);
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      margin-bottom: 0.5rem;
+    }
+    .intro p {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      max-width: 500px;
+    }
+
+    /* Code editor */
+    .editor {
+      width: 100%;
+      background: var(--bg-surface);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 8px;
+      overflow: hidden;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeUp 0.8s var(--ease-out-expo) 0.8s forwards;
+    }
+
+    .editor-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1rem;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+    .editor-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+    .editor-dot:nth-child(1) { background: #FF5F56; }
+    .editor-dot:nth-child(2) { background: #FFBD2E; }
+    .editor-dot:nth-child(3) { background: #27C93F; }
+    .editor-filename {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-secondary);
+      margin-left: 0.75rem;
+    }
+
+    .editor-body {
+      padding: 1.25rem 0;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      line-height: 1.8;
+      position: relative;
+      min-height: 260px;
+    }
+
+    .code-line {
+      display: flex;
+      padding: 0 1.25rem;
+      opacity: 0;
+    }
+    .code-line.visible {
+      animation: lineAppear 0.4s var(--ease-out-expo) forwards;
+    }
+
+    .line-num {
+      width: 2.5rem;
+      text-align: right;
+      color: var(--text-muted);
+      margin-right: 1.5rem;
+      flex-shrink: 0;
+      font-size: 0.75rem;
+    }
+
+    .line-content {
+      white-space: pre;
+      position: relative;
+    }
+
+    /* Syntax colors */
+    .kw { color: #C792EA; }       /* keywords: int, return */
+    .pp { color: #C3E88D; }       /* preprocessor: #include */
+    .str { color: var(--layer-1-source); } /* strings */
+    .fn { color: #82AAFF; }       /* function names */
+    .num { color: #F78C6C; }      /* numbers */
+    .type { color: #FFCB6B; }     /* types */
+    .cmt { color: var(--text-muted); font-style: italic; } /* comments */
+    .punc { color: var(--text-secondary); } /* punctuation */
+    .inc { color: #89DDFF; }      /* includes/angles */
+
+    /* Cursor blink */
+    .cursor {
+      display: inline-block;
+      width: 2px;
+      height: 1.1em;
+      background: var(--layer-1-source);
+      vertical-align: text-bottom;
+      animation: blink 1s steps(1) infinite;
+    }
+
+    /* Annotation callouts */
+    .annotations {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeUp 0.8s var(--ease-out-expo) 4s forwards;
+    }
+
+    .annotation {
+      background: var(--bg-surface);
+      border: 1px solid rgba(245, 166, 35, 0.1);
+      border-radius: 6px;
+      padding: 0.85rem 1rem;
+      display: flex;
+      gap: 0.75rem;
+      align-items: flex-start;
+    }
+    .annotation-line {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--layer-1-source);
+      padding: 0.15rem 0.4rem;
+      background: rgba(245, 166, 35, 0.1);
+      border-radius: 3px;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+    .annotation-text {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+    .annotation-text strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    /* Teaser */
+    .teaser {
+      text-align: center;
+      opacity: 0;
+      animation: fadeUp 0.8s var(--ease-out-expo) 5s forwards;
+    }
+    .teaser p {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+    .teaser .arrow {
+      display: inline-block;
+      color: var(--layer-2-compile);
+      margin-left: 0.25rem;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes fadeUp {
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes lineAppear {
+      from { opacity: 0; transform: translateX(-8px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes blink {
+      50% { opacity: 0; }
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 0.4; }
+      50% { opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="scene">
+    <div class="intro">
+      <div class="label">Layer 01 — Source Code</div>
+      <h1>The C program</h1>
+      <p>Six lines. The preprocessor directive, an entry point, a library call to write bytes to stdout, and an exit code. Everything below this layer exists to turn these characters into electrical signals.</p>
+    </div>
+
+    <div class="editor">
+      <div class="editor-bar">
+        <div class="editor-dot"></div>
+        <div class="editor-dot"></div>
+        <div class="editor-dot"></div>
+        <span class="editor-filename">hello.c</span>
+      </div>
+      <div class="editor-body" id="codeBody"></div>
+    </div>
+
+    <div class="annotations">
+      <div class="annotation">
+        <span class="annotation-line">L1</span>
+        <div class="annotation-text">
+          <strong>#include</strong> tells the preprocessor to copy the entire contents of stdio.h — thousands of lines of declarations — into this file before compilation.
+        </div>
+      </div>
+      <div class="annotation">
+        <span class="annotation-line">L3</span>
+        <div class="annotation-text">
+          <strong>int main()</strong> is the entry point. The OS will call this function when it launches the program. It returns an integer exit code.
+        </div>
+      </div>
+      <div class="annotation">
+        <span class="annotation-line">L4</span>
+        <div class="annotation-text">
+          <strong>printf()</strong> is not a language feature — it's a library function. It will eventually trigger a <em>system call</em> to write bytes to your terminal.
+        </div>
+      </div>
+      <div class="annotation">
+        <span class="annotation-line">L5</span>
+        <div class="annotation-text">
+          <strong>return 0</strong> signals success to the OS. The value 0 will end up in a CPU register (rax) and get passed back to the shell.
+        </div>
+      </div>
+    </div>
+
+    <div class="teaser">
+      <p>The CPU cannot execute C. The compiler translates it. <span class="arrow">→</span></p>
+    </div>
+  </div>
+
+  <script>
+    const lines = [
+      { num: 1, tokens: [
+        { text: '#include', cls: 'pp' },
+        { text: ' ', cls: '' },
+        { text: '<stdio.h>', cls: 'inc' }
+      ]},
+      { num: 2, tokens: [{ text: '', cls: '' }] },
+      { num: 3, tokens: [
+        { text: 'int', cls: 'kw' },
+        { text: ' ', cls: '' },
+        { text: 'main', cls: 'fn' },
+        { text: '(', cls: 'punc' },
+        { text: ')', cls: 'punc' },
+        { text: ' ', cls: '' },
+        { text: '{', cls: 'punc' }
+      ]},
+      { num: 4, tokens: [
+        { text: '    ', cls: '' },
+        { text: 'printf', cls: 'fn' },
+        { text: '(', cls: 'punc' },
+        { text: '"Hello, World!\\n"', cls: 'str' },
+        { text: ')', cls: 'punc' },
+        { text: ';', cls: 'punc' }
+      ]},
+      { num: 5, tokens: [
+        { text: '    ', cls: '' },
+        { text: 'return', cls: 'kw' },
+        { text: ' ', cls: '' },
+        { text: '0', cls: 'num' },
+        { text: ';', cls: 'punc' }
+      ]},
+      { num: 6, tokens: [
+        { text: '}', cls: 'punc' }
+      ]}
+    ];
+
+    const body = document.getElementById('codeBody');
+    const BASE_DELAY = 1200;
+    const LINE_INTERVAL = 350;
+
+    lines.forEach((line, i) => {
+      const el = document.createElement('div');
+      el.className = 'code-line';
+
+      const numEl = document.createElement('span');
+      numEl.className = 'line-num';
+      numEl.textContent = line.num;
+      el.appendChild(numEl);
+
+      const contentEl = document.createElement('span');
+      contentEl.className = 'line-content';
+      line.tokens.forEach(tok => {
+        const span = document.createElement('span');
+        if (tok.cls) span.className = tok.cls;
+        span.textContent = tok.text;
+        contentEl.appendChild(span);
+      });
+      el.appendChild(contentEl);
+
+      body.appendChild(el);
+
+      setTimeout(() => {
+        el.classList.add('visible');
+        reportProgress((i + 1) / lines.length);
+      }, BASE_DELAY + i * LINE_INTERVAL);
+    });
+
+    function reportProgress(p) {
+      window.parent?.postMessage({ type: 'module-progress', layer: 1, progress: p }, '*');
+    }
+  </script>
+</body>
+</html>

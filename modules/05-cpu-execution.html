@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="../styles/global.css">
+  <style>
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100vh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      background: var(--bg-deep);
+      padding-bottom: 80px;
+    }
+
+    .scene {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2rem;
+      max-width: 960px;
+      width: 100%;
+      padding: 2rem;
+    }
+
+    .intro { text-align: center; }
+    .intro .label {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--layer-5-cpu);
+      margin-bottom: 0.5rem;
+    }
+    .intro h1 {
+      font-family: var(--font-display);
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-bottom: 0.5rem;
+    }
+    .intro p {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    /* CPU diagram */
+    .cpu-diagram {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 200px 1fr;
+      gap: 1.5rem;
+    }
+
+    /* Instruction queue */
+    .instr-queue {
+      background: var(--bg-surface);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .iq-header {
+      padding: 0.6rem 0.75rem;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+    .iq-body {
+      padding: 0.5rem;
+    }
+    .iq-instr {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      padding: 0.4rem 0.6rem;
+      border-radius: 3px;
+      margin-bottom: 2px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.3s;
+      border-left: 2px solid transparent;
+    }
+    .iq-instr:hover {
+      background: rgba(96, 165, 250, 0.06);
+    }
+    .iq-instr.active {
+      background: rgba(96, 165, 250, 0.1);
+      border-left-color: var(--layer-5-cpu);
+      color: var(--text-primary);
+    }
+    .iq-instr.done {
+      opacity: 0.35;
+      text-decoration: line-through;
+    }
+
+    /* CPU internals */
+    .cpu-internals {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .pipeline {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+    }
+    .pipe-stage {
+      background: var(--bg-surface);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 6px;
+      padding: 0.85rem;
+      text-align: center;
+      position: relative;
+      transition: all 0.4s var(--ease-out-expo);
+    }
+    .pipe-stage.active {
+      border-color: rgba(96, 165, 250, 0.3);
+      box-shadow: 0 0 20px rgba(96, 165, 250, 0.08);
+    }
+    .pipe-label {
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 0.4rem;
+    }
+    .pipe-content {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-primary);
+      min-height: 1.5em;
+    }
+    .pipe-arrow {
+      position: absolute;
+      right: -16px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      z-index: 1;
+    }
+
+    /* Register file */
+    .reg-file {
+      background: var(--bg-surface);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .rf-header {
+      padding: 0.6rem 0.75rem;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+    .rf-body {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      padding: 0.5rem;
+    }
+    .rf-reg {
+      padding: 0.4rem 0.5rem;
+      border-radius: 3px;
+      transition: all 0.3s;
+    }
+    .rf-reg.changed {
+      background: rgba(96, 165, 250, 0.1);
+    }
+    .rf-name {
+      font-family: var(--font-mono);
+      font-size: 0.58rem;
+      color: #C792EA;
+      letter-spacing: 0.05em;
+    }
+    .rf-val {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      margin-top: 0.15rem;
+      transition: color 0.3s;
+    }
+    .rf-reg.changed .rf-val {
+      color: var(--layer-5-cpu);
+    }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+    }
+    .ctrl-btn {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      padding: 0.5rem 1.25rem;
+      border: 1px solid rgba(96, 165, 250, 0.3);
+      background: transparent;
+      color: var(--layer-5-cpu);
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .ctrl-btn:hover {
+      background: rgba(96, 165, 250, 0.1);
+    }
+    .ctrl-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+    .ctrl-info {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--text-muted);
+    }
+
+    /* Explanation */
+    .exec-explain {
+      width: 100%;
+      background: var(--bg-surface);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 6px;
+      padding: 1rem 1.25rem;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      line-height: 1.65;
+      min-height: 60px;
+    }
+    .exec-explain code {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-primary);
+      background: var(--bg-elevated);
+      padding: 0.1rem 0.3rem;
+      border-radius: 3px;
+    }
+
+    .note-box {
+      width: 100%;
+      background: var(--bg-surface);
+      border-left: 2px solid var(--layer-5-cpu);
+      padding: 0.75rem 1rem;
+      border-radius: 0 4px 4px 0;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <div class="scene">
+    <div class="intro">
+      <div class="label">Layer 05 — CPU Execution</div>
+      <h1>Fetch, decode, execute</h1>
+      <p>The CPU processes instructions through a pipeline. Each clock cycle, the instruction pointer (RIP) identifies the next instruction in memory. The CPU fetches the bytes, decodes the opcode and operands, then executes the operation — writing results to registers or memory. Step through the cycle below.</p>
+    </div>
+
+    <div class="cpu-diagram">
+      <div class="instr-queue">
+        <div class="iq-header">Instruction stream</div>
+        <div class="iq-body" id="instrQueue"></div>
+      </div>
+
+      <div class="cpu-internals">
+        <div class="pipeline">
+          <div class="pipe-stage" id="stageFetch">
+            <div class="pipe-label">Fetch</div>
+            <div class="pipe-content" id="fetchContent">—</div>
+            <span class="pipe-arrow">→</span>
+          </div>
+          <div class="pipe-stage" id="stageDecode">
+            <div class="pipe-label">Decode</div>
+            <div class="pipe-content" id="decodeContent">—</div>
+            <span class="pipe-arrow">→</span>
+          </div>
+          <div class="pipe-stage" id="stageExec">
+            <div class="pipe-label">Execute</div>
+            <div class="pipe-content" id="execContent">—</div>
+          </div>
+        </div>
+
+        <div class="reg-file">
+          <div class="rf-header">Register file (64-bit)</div>
+          <div class="rf-body" id="regFile"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="ctrl-btn" id="btnStep">Step →</button>
+      <button class="ctrl-btn" id="btnReset">Reset</button>
+      <span class="ctrl-info" id="clockInfo">Clock cycle: 0</span>
+    </div>
+
+    <div class="exec-explain" id="execExplain">
+      Press <code>Step →</code> to begin the fetch-decode-execute cycle. Each step advances one instruction through the pipeline.
+    </div>
+
+    <div class="note-box">
+      Modern CPUs (Intel Core, AMD Zen) pipeline 14–19 stages, issue 4–6 instructions per cycle, and execute out of order. The 3-stage model here is simplified to show the fundamental mechanism. The physical pipeline includes branch prediction, register renaming, reorder buffers, and multiple execution units — all orchestrated to keep the pipeline full.
+    </div>
+  </div>
+
+  <script>
+    const instructions = [
+      {
+        asm: 'push rbp',
+        hex: '55',
+        fetch: 'Read 1 byte at RIP',
+        decode: 'Opcode 0x55 → PUSH, reg=rbp',
+        exec: 'RSP ← RSP−8; MEM[RSP] ← RBP',
+        explain: '<code>push rbp</code>: The CPU decrements the stack pointer by 8 bytes, then writes the current value of RBP to the memory address that RSP now points to. This preserves the caller\'s frame pointer.',
+        regChanges: { RSP: '0x7FFE0008 → 0x7FFE0000' }
+      },
+      {
+        asm: 'mov rbp, rsp',
+        hex: '48 89 E5',
+        fetch: 'Read 3 bytes at RIP',
+        decode: 'REX.W + 0x89, ModR/M → MOV rbp, rsp',
+        exec: 'RBP ← RSP (0x7FFE0000)',
+        explain: '<code>mov rbp, rsp</code>: Copies the value of RSP into RBP, establishing the base of the new stack frame. Function-local variables and saved registers are addressed relative to RBP.',
+        regChanges: { RBP: '0x7FFE0008 → 0x7FFE0000' }
+      },
+      {
+        asm: 'lea rdi, [.LC0]',
+        hex: '48 8D 3D ...',
+        fetch: 'Read 7 bytes at RIP',
+        decode: 'REX.W + 0x8D, ModR/M → LEA rdi, [rip+disp32]',
+        exec: 'RDI ← address of "Hello, World!\\n"',
+        explain: '<code>lea rdi, [.LC0]</code>: LEA (Load Effective Address) computes the address of the string constant without accessing memory — it calculates RIP + displacement and stores the result in RDI. This is the first argument to printf per the System V ABI.',
+        regChanges: { RDI: '— → 0x00402000' }
+      },
+      {
+        asm: 'xor eax, eax',
+        hex: '31 C0',
+        fetch: 'Read 2 bytes at RIP',
+        decode: 'Opcode 0x31, ModR/M → XOR eax, eax',
+        exec: 'EAX ← 0 (also zeros upper RAX)',
+        explain: '<code>xor eax, eax</code>: XOR-ing a register with itself produces zero — a common idiom that\'s shorter and faster than <code>mov eax, 0</code>. The CPU recognizes this pattern and optimizes it in the rename stage. This zeroes RAX to indicate zero floating-point arguments to printf.',
+        regChanges: { RAX: '— → 0x0' }
+      },
+      {
+        asm: 'call printf',
+        hex: 'E8 xx xx xx xx',
+        fetch: 'Read 5 bytes at RIP',
+        decode: 'Opcode 0xE8, rel32 → CALL near',
+        exec: 'Push return addr; RIP ← printf',
+        explain: '<code>call printf</code>: Pushes the address of the next instruction onto the stack (so <code>ret</code> can return here), then sets RIP to the resolved address of printf. Inside printf, the string at [RDI] gets written to file descriptor 1 (stdout) via the <code>write</code> syscall.',
+        regChanges: { RSP: '0x7FFE0000 → 0x7FFDFFE8', RIP: '→ printf entry' }
+      },
+      {
+        asm: 'mov eax, 0',
+        hex: 'B8 00 00 00 00',
+        fetch: 'Read 5 bytes at RIP',
+        decode: 'Opcode 0xB8 → MOV eax, imm32',
+        exec: 'EAX ← 0',
+        explain: '<code>mov eax, 0</code>: Places the return value 0 into EAX. When main returns, the C runtime reads this value and passes it to the <code>exit</code> syscall. The parent process (your shell) can inspect it via <code>$?</code>.',
+        regChanges: { RAX: '→ 0x0' }
+      },
+      {
+        asm: 'pop rbp',
+        hex: '5D',
+        fetch: 'Read 1 byte at RIP',
+        decode: 'Opcode 0x5D → POP, reg=rbp',
+        exec: 'RBP ← MEM[RSP]; RSP ← RSP+8',
+        explain: '<code>pop rbp</code>: Reads 8 bytes from the top of the stack into RBP (restoring the caller\'s frame pointer), then increments RSP by 8. The inverse of the <code>push rbp</code> at the start.',
+        regChanges: { RBP: '→ (caller\'s value)', RSP: '→ 0x7FFE0008' }
+      },
+      {
+        asm: 'ret',
+        hex: 'C3',
+        fetch: 'Read 1 byte at RIP',
+        decode: 'Opcode 0xC3 → RET near',
+        exec: 'RIP ← MEM[RSP]; RSP ← RSP+8',
+        explain: '<code>ret</code>: Pops the return address from the stack into RIP. Execution continues at that address — typically inside <code>__libc_start_main</code>, which calls <code>exit()</code> with the return value from main.',
+        regChanges: { RIP: '→ __libc_start_main+XX' }
+      }
+    ];
+
+    const regNames = ['RAX', 'RBX', 'RCX', 'RDX', 'RSI', 'RDI', 'RBP', 'RSP', 'RIP', 'R8', 'R9', 'R10'];
+    const regFile = document.getElementById('regFile');
+    const regEls = {};
+
+    regNames.forEach(name => {
+      const el = document.createElement('div');
+      el.className = 'rf-reg';
+      el.innerHTML = `<div class="rf-name">${name}</div><div class="rf-val" id="reg-${name}">—</div>`;
+      regFile.appendChild(el);
+      regEls[name] = el;
+    });
+
+    const queue = document.getElementById('instrQueue');
+    const instrEls = [];
+    instructions.forEach((instr, i) => {
+      const el = document.createElement('div');
+      el.className = 'iq-instr';
+      el.textContent = instr.asm;
+      el.addEventListener('click', () => jumpTo(i));
+      queue.appendChild(el);
+      instrEls.push(el);
+    });
+
+    let step = -1;
+    const btnStep = document.getElementById('btnStep');
+    const btnReset = document.getElementById('btnReset');
+    const clockInfo = document.getElementById('clockInfo');
+
+    btnStep.addEventListener('click', () => advance());
+    btnReset.addEventListener('click', () => reset());
+
+    function advance() {
+      if (step >= instructions.length - 1) return;
+      step++;
+      render();
+    }
+
+    function jumpTo(idx) {
+      step = idx;
+      render();
+    }
+
+    function reset() {
+      step = -1;
+      instrEls.forEach(e => { e.classList.remove('active', 'done'); });
+      document.getElementById('fetchContent').textContent = '—';
+      document.getElementById('decodeContent').textContent = '—';
+      document.getElementById('execContent').textContent = '—';
+      document.querySelectorAll('.pipe-stage').forEach(s => s.classList.remove('active'));
+      Object.values(regEls).forEach(el => {
+        el.classList.remove('changed');
+        el.querySelector('.rf-val').textContent = '—';
+      });
+      clockInfo.textContent = 'Clock cycle: 0';
+      document.getElementById('execExplain').innerHTML = 'Press <code>Step →</code> to begin the fetch-decode-execute cycle.';
+      btnStep.disabled = false;
+    }
+
+    function render() {
+      const instr = instructions[step];
+      instrEls.forEach((el, i) => {
+        el.classList.remove('active');
+        if (i < step) el.classList.add('done');
+        else el.classList.remove('done');
+        if (i === step) el.classList.add('active');
+      });
+
+      document.getElementById('fetchContent').textContent = instr.fetch;
+      document.getElementById('decodeContent').textContent = instr.decode;
+      document.getElementById('execContent').textContent = instr.exec;
+
+      document.querySelectorAll('.pipe-stage').forEach(s => s.classList.add('active'));
+
+      Object.values(regEls).forEach(el => el.classList.remove('changed'));
+      if (instr.regChanges) {
+        Object.entries(instr.regChanges).forEach(([reg, val]) => {
+          if (regEls[reg]) {
+            regEls[reg].classList.add('changed');
+            regEls[reg].querySelector('.rf-val').textContent = val;
+          }
+        });
+      }
+
+      clockInfo.textContent = `Clock cycle: ${step + 1}`;
+      document.getElementById('execExplain').innerHTML = instr.explain;
+
+      if (step >= instructions.length - 1) btnStep.disabled = true;
+
+      window.parent?.postMessage({ type: 'module-progress', layer: 5, progress: (step + 1) / instructions.length }, '*');
+    }
+  </script>
+</body>
+</html>
